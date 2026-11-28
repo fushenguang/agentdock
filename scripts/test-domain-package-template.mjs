@@ -270,7 +270,7 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     const packageJson = JSON.parse(
       readFileSync(join(root, 'apps', 'new-domain', 'package.json'), 'utf8'),
     )
-    assert.equal(packageJson.description, packageSpec().intent)
+    assert.equal(packageJson.description, '预览版 / Preview · ' + packageSpec().intent)
     assert.equal(packageJson.scripts['start:web'], 'pnpm --dir ../.. --filter web start')
     const metadata = JSON.parse(readFileSync(join(outputRoot, 'build.json'), 'utf8'))
     assert.equal(metadata.entry, 'server.mjs')
@@ -412,10 +412,40 @@ test('checks catalog metadata and accepts an approved no-Web product', () => {
     assert.equal(result.status, 0, result.stderr)
     const metadata = JSON.parse(readFileSync(join(root, 'apps/new-domain/package.json'), 'utf8'))
     assert.deepEqual(metadata.displayNameLocalized, { zh: '作品', en: 'Studio' })
-    assert.equal(metadata.description, 'Product description')
+    assert.equal(metadata.description, '预览版 / Preview · Product description')
     assert.equal(existsSync(join(root, 'apps/web/package.json')), false)
     const check = spawnSync('npm', ['run', 'check'], { cwd: root, encoding: 'utf8' })
     assert.equal(check.status, 0, check.stderr)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a stable package drops the carried-over Preview label and checks its published description', () => {
+  const root = workspace()
+  try {
+    const spec = packageSpec({
+      version: '1.0.0',
+      description: '预览版 / Preview · Oral history',
+      hasWeb: false,
+      noWebException: {
+        reason: 'This package provides offline domain capabilities.',
+        approvedBy: '@team',
+      },
+    })
+    const result = createPackage(root, spec)
+    assert.equal(result.status, 0, result.stderr)
+    const path = join(root, 'apps/new-domain/package.json')
+    const metadata = JSON.parse(readFileSync(path))
+    assert.equal(metadata.description, 'Oral history')
+    assert.equal(
+      JSON.parse(readFileSync(join(root, 'catalog.json'))).packages[0].releaseStage,
+      'stable',
+    )
+    writeJson(path, { ...metadata, description: spec.description })
+    const check = spawnSync(process.execPath, [checker, '--repo-root', root], { encoding: 'utf8' })
+    assert.equal(check.status, 1)
+    assert.match(check.stderr, /remove the Preview prefix/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

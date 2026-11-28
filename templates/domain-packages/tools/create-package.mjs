@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { syncAgentSkillLinks } from './sync-agent-skills.mjs'
+import { publicDescription, releaseStage } from './release-stage.mjs'
 import { validateSpec } from './validate-spec.mjs'
 
 const toolRoot = dirname(fileURLToPath(import.meta.url))
@@ -285,7 +286,7 @@ function packageFiles(spec) {
     'package.json': {
       name: `@thefoolai/domain-package-${spec.id}`,
       version: spec.version,
-      description: spec.description ?? spec.intent,
+      description: publicDescription(spec.version, spec.description ?? spec.intent),
       ...(spec.displayNameLocalized ? { displayNameLocalized: spec.displayNameLocalized } : {}),
       type: 'module',
       scripts: spec.hasWeb ? { 'start:web': 'pnpm --dir ../.. --filter web start' } : {},
@@ -872,7 +873,7 @@ function updateWorkspace(workspaceRoot, spec, standards) {
     owner: spec.owner,
     hasWeb: spec.hasWeb,
     standardsVersion: standards['domain-package-workspace'],
-    releaseStage: spec.version.startsWith('0.') ? 'preview' : 'stable',
+    releaseStage: releaseStage(spec.version),
     artifactChannel: spec.artifactChannel,
     contextEntry: `apps/${spec.id}/AGENTS.md`,
     ...(spec.noWebException ? { noWebException: spec.noWebException } : {}),

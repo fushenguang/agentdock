@@ -41,6 +41,14 @@ agentdock create-domain-package --spec ./package-spec.json --provider gitee --na
 | 后续 0.x | 在包的 PRODUCT.md 记录本轮问题，在 roadmap.yaml 选择改动；把用户原话、对应版本和试用结果放在已有反馈渠道。 | 能说清哪条反馈改变了什么决定，以及下一版要验证什么。 |
 | 1.0.0 | 团队确认核心业务和主方向，写明稳定任务、已有作品的升级行为和需要维持的能力契约，移除预览提示。 | 用真实任务和旧版本作品做回归，记录负责人确认的稳定承诺。 |
 
-生成的项目 catalog.json 用 releaseStage 记录 preview 或 stable。发布者需将成熟度传给用户可见的分发页面，并检查显示结果。
+生成的项目在 `catalog.json` 用 `releaseStage` 记录成熟度。对 0.x 包，生成器将“预览版 / Preview · ”放在包简介开头。TheFoolAI 发布器把这份简介写入分发目录，App 安装卡片直接展示。升级到 1.0.0 时，将目录阶段改为 `stable`，从包简介移除该前缀，并运行 `pnpm check`。
+
+在 TheFoolAI 仓库预演实际发布，`--dir` 指向包含 `contract.json` 的包目录。有 Web 的包先在产品仓运行 `pnpm build:<id>-package`。
+
+```sh
+pnpm publish:domain-package -- --dir /path/to/dp-voice-memoir/apps/voice-memoir --id voice-memoir --dry-run
+```
+
+打开预演产物的 `index.upsert-preview.json`，核对版本和简介，再用 `latest.yml` 中的 SHA-512 核对 ZIP。预演不会上传。公开发布后，再从实际 App 安装入口检查预览提示、用户任务和反馈入口。
 
 直接使用团队现有的发布渠道；阶段划分无需新增部署环境。包负责内容、状态和能力，App Agent 负责推理。发布记录分别注明源码提交、产物版本、安装结果和用户任务结果。
