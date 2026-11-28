@@ -31,6 +31,8 @@ agentdock create-domain-package --spec ./package-spec.json --provider gitee --na
 
 命令在本地生成 dp-包ID，安装依赖、检查、测试，有 Web 时构建，然后提交 main。在指定企业创建空仓，将该提交推送并复核远端 main。记录结果里的 repo.cloneUrl 和 initialCommitSha。沿用已记录的目录、输入和目标可重试交付；遇到已有的不相关仓库应更换目标或核实归属。对于已有的仅本地 spec 流程，省略所有远端参数并保持 AGENTDOCK_GITEE_NAMESPACE 未设置即可。
 
+每次创建都会将团队版 `AGENTS.md` 分发到新仓根目录，并写入 `apps/<id>/AGENTS.md`，附上包自己的验证命令。Web 默认提供首页和设置页，设置包含外观和语言。
+
 提交源码到 Gitee 后，仍需构建和分发用户可安装的包。
 
 ## 发布、反馈与稳定承诺

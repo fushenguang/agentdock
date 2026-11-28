@@ -9,8 +9,7 @@
  *
  * `items` is the component's only variable surface — add a first-level destination by adding an entry
  * (and a message key) here. Links use the router's **typed** route patterns with `params`, and the
- * active state comes from `useMatchRoute`, so a route rename is a compile error and a sibling route
- * that merely shares a prefix (`/hello-admin` next to `/hello`) is never mistaken for the active one.
+ * active state comes from `useMatchRoute`, so a route rename is a compile error.
  * First-level routes are landings, so their labels are the destination names, not page headings.
  */
 import { useTranslator } from "@astryxdesign/core/i18n";
@@ -55,7 +54,7 @@ const styles = stylex.create({
 
 interface NavItem {
   readonly key: string;
-  readonly to: "/$locale" | "/$locale/hello" | "/$locale/settings";
+  readonly to: "/$locale" | "/$locale/settings";
   /** The landing is only active on itself; a sub-page stays active on its own children. */
   readonly isExact: boolean;
 }
@@ -67,15 +66,12 @@ export function BottomNav() {
 
   const items: readonly NavItem[] = [
     { key: "agentdock.nav.overview", to: "/$locale", isExact: true },
-    { key: "agentdock.nav.hello", to: "/$locale/hello", isExact: false },
     { key: "agentdock.nav.settings", to: "/$locale/settings", isExact: false },
   ];
 
   return (
     <nav {...stylex.props(styles.nav)} aria-label={t("agentdock.nav.label")}>
       {items.map((item) => {
-        // `fuzzy` matches the route and its children by path segment, so `/hello` never matches
-        // `/hello-admin`. The landing is exact so it is not highlighted from a sub-page.
         const active = Boolean(
           matchRoute({ to: item.to, params: { locale }, fuzzy: !item.isExact }),
         );

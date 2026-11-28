@@ -400,7 +400,8 @@ describe('scaffoldProject', () => {
 
     expect(result.ok).toBe(true)
     expect(existsSync(join(targetDir, 'src', 'routes', '__root.tsx'))).toBe(true)
-    expect(existsSync(join(targetDir, 'src', 'features', 'hello', '__contract__.ts'))).toBe(true)
+    expect(existsSync(join(targetDir, 'src', 'features', 'hello'))).toBe(false)
+    expect(existsSync(join(targetDir, 'src', 'routes', '$locale', 'settings.tsx'))).toBe(true)
     expect(existsSync(join(targetDir, 'node_modules'))).toBe(false)
 
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as {

@@ -83,6 +83,7 @@ export async function provisionDomainPackage(
     dir?: string
     'dry-run'?: boolean
   },
+  cliEntry?: string,
 ) {
   let phase = 'input'
   let localPath: string | undefined
@@ -177,7 +178,7 @@ export async function provisionDomainPackage(
         targetDir: cwd,
         input: { spec: specPath },
         quiet: true,
-        env,
+        env: cliEntry ? { ...env, AGENTDOCK_RUNNING_CLI: resolve(cliEntry) } : env,
       })
       if (!generated.ok) throw new Error(generated.stderr || generated.message)
       run('git', ['init', '-b', 'main'])

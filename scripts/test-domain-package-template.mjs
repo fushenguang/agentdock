@@ -197,6 +197,12 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
 
     const catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'))
     assert.equal(catalog.packages[0].releaseStage, 'preview')
+    assert.deepEqual(JSON.parse(readFileSync(join(root, 'apps/web/src/workbench.json'))), {
+      title: packageSpec().displayName,
+      description: packageSpec().intent,
+    })
+    const guide = readFileSync(join(root, 'AGENTS.md'), 'utf8').trim()
+    assert.ok(readFileSync(join(root, 'apps/new-domain/AGENTS.md'), 'utf8').includes(guide))
     const brief = readFileSync(join(root, 'apps/new-domain/PRODUCT.md'), 'utf8')
     assert.match(brief, /Baseline writing tool/)
     assert.match(brief, /Oral history handbook/)

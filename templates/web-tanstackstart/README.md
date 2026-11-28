@@ -84,7 +84,7 @@ SQLITE_DATABASE_URL=./data/app.db
 
 When `DATA_PROVIDER=supabase`, `pnpm dev` skips automatic SQLite migration and prints the explicit `pnpm db:migrate:supabase` command instead.
 
-Supabase Postgres uses the same repository contract:
+Configure Supabase Postgres with these variables:
 
 ```dotenv
 DATA_PROVIDER=supabase
@@ -103,7 +103,7 @@ src/features     Feature use cases behind public contracts
 src/infra        Drizzle schemas, clients, repository implementations, provider wiring
 ```
 
-The reference `/{locale}/hello` feature demonstrates the complete path from a TanStack server function to SQLite or Supabase through a repository.
+The home page displays the name and optional description from `src/workbench.json`. Settings shows appearance and language together, stacking each control below its label in narrow containers. Add domain tables before generating a migration.
 
 ## Agent Assets
 

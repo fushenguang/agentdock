@@ -92,17 +92,7 @@ Rules:
 
 ## 4. Data Flow
 
-The hello feature is the reference path:
-
-```text
-src/routes/$locale/hello.tsx
-  -> src/features/hello/index.ts
-  -> createServerFn in src/features/hello/server.ts
-  -> src/features/hello/hello.ts
-  -> src/core/repositories/greeting-repository.ts
-  -> src/infra/providers.ts
-  -> SQLite or Supabase repository
-```
+For new domain features, keep route → feature → repository boundaries. Define domain tables in the chosen provider schema before generating its first migration.
 
 Provider selection is controlled by `DATA_PROVIDER`:
 
@@ -257,8 +247,8 @@ top-three list it prints with `--template <id>`.
 
 The page stays locale-prefixed under `src/routes/$locale/`. Decide which level it is:
 
-- **A first-level route is a landing (an index).** Start from `dock-landing`. It carries a visually
-  hidden `h1`, at most one line of orientation, and module entries that lead one route deeper.
+- **A first-level route is a landing (an index).** Start from `dock-landing`. The starter displays the product name and optional description from
+  `src/workbench.json`. Add module entries as their workflows become available.
   `BottomNav` owns the destination list.
 - **A second-level route is a one-screen workbench or task surface.** Start from `dock-workbench`,
   `dock-list`, `dock-form-flow`, `dock-settings`, or `dock-editor-frame`.
@@ -374,10 +364,8 @@ Locales use a URL prefix. Simplified Chinese is the default:
 
 ```text
 /zh-CN
-/zh-CN/hello
 /zh-CN/settings
 /en
-/en/hello
 /en/settings
 ```
 
@@ -396,7 +384,7 @@ add a locale:
 
 Rules:
 
-- Use stable semantic keys such as `agentdock.hello.newGreeting`.
+- Use stable semantic keys such as `agentdock.settings.language.title`.
 - Never concatenate translated fragments to form a sentence.
 - Use the Astryx translator for component-provided labels as well as application labels.
 - Preserve the current path, query string, and hash when switching locale.

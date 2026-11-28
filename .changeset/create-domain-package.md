@@ -7,3 +7,5 @@ Add `agentdock create-domain-package` for verified scaffolding from terminal pro
 Dry runs validate the same fields as creation. Generated products run their own workspace checks and tests, while the empty-template generator suite runs in AgentDock CI. Approved headless products can pass verification without installing Web dependencies.
 
 Generated packages include a product brief, optional project and reading references, and a preview or stable catalog marker.
+
+Ship the workspace agent guide in each generated package. Use the bundled Web starter for new products, with an overview and responsive appearance and language settings.

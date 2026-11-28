@@ -4,6 +4,7 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runAgentAdapter } from '../../adapters/agent.js'
 import { provisionDomainPackage } from '../provisionDomainPackage.js'
+import { VERSION } from '../../version.js'
 import { createDomainPackage } from '../domainPackages.js'
 
 let targetDir: string
@@ -39,7 +40,7 @@ function installMockNpx(): void {
     file,
     [
       '#!/bin/sh',
-      'if ! printf "%s\\n" "$*" | grep -q -- "@cogito.ai/cli@0.32.7"; then',
+      `if ! printf "%s\\n" "$*" | grep -Fq -- "@cogito.ai/cli@${VERSION}"; then`,
       '  echo "expected pinned AgentDock CLI" >&2',
       '  exit 2',
       'fi',

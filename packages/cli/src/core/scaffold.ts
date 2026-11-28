@@ -541,6 +541,13 @@ export function scaffoldProject(options: ScaffoldOptions): ScaffoldResult | Scaf
       }
     }
 
+    if (template.supportsDomainPackageOnboarding) {
+      const lockPath = join(targetDir, 'standards-lock.json')
+      const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
+      lock.agentdockCliVersion = CLI_VERSION
+      writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n')
+    }
+
     // Restore dotfiles that were renamed to survive npm publish
     restoreDotfiles(targetDir)
 

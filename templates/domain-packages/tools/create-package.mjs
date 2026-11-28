@@ -268,7 +268,7 @@ function descriptor({ id, kind, title, description, access, risk, whenToUse }) {
   }
 }
 
-function packageFiles(spec) {
+function packageFiles(spec, workspaceGuide) {
   const capabilitySlug = `${spec.id}.workbench.get-state`.replaceAll('.', '-')
   const workflowIntentId = `${spec.id}-outcome`
   const starterCapabilityId = `${spec.id}.workbench.get-state`
@@ -442,7 +442,9 @@ function packageFiles(spec) {
       ...(spec.hasWeb ? [`pnpm build:${spec.id}-package`] : []),
       '```',
       '',
-      'Generated `web/` output is never edited or committed.',
+      'The workspace guide below uses paths relative to the repository root.',
+      '',
+      workspaceGuide.trimEnd(),
       '',
     ].join('\n'),
     'agent/surface.json': {
@@ -743,6 +745,10 @@ function starterCapabilityService(spec) {
 }
 
 function injectPackagedWebRuntime(appRoot, spec) {
+  writeJson(join(appRoot, 'src', 'workbench.json'), {
+    title: spec.displayName,
+    description: spec.description ?? spec.intent,
+  })
   const runtimeRoot = join(toolRoot, 'hosted-runtime')
   const serverSource = join(appRoot, 'src', 'server')
   const agentSource = join(appRoot, 'src', 'agent')
@@ -802,8 +808,6 @@ async function scaffoldWeb(workspaceRoot, spec, quiet) {
     return error instanceof Error ? error : new Error(String(error))
   }
   const args = [
-    '-y',
-    `@cogito.ai/cli@${lock.agentdockCliVersion}`,
     'init',
     '--name',
     'web',
@@ -819,7 +823,10 @@ async function scaffoldWeb(workspaceRoot, spec, quiet) {
     'pnpm',
     '--json',
   ]
-  const result = spawnSync('npx', args, {
+  const cliEntry = process.env.AGENTDOCK_RUNNING_CLI
+  const command = cliEntry ? process.execPath : 'npx'
+  const prefix = cliEntry ? [cliEntry] : ['-y', `@cogito.ai/cli@${lock.agentdockCliVersion}`]
+  const result = spawnSync(command, [...prefix, ...args], {
     cwd: workspaceRoot,
     stdio: quiet ? 'ignore' : 'pipe',
     encoding: quiet ? undefined : 'utf8',
@@ -896,7 +903,8 @@ async function main() {
     fail(`package path already exists: ${spec.id}`)
   }
 
-  for (const [relativePath, value] of Object.entries(packageFiles(spec))) {
+  const workspaceGuide = readFileSync(join(defaultWorkspaceRoot, 'AGENTS.md'), 'utf8')
+  for (const [relativePath, value] of Object.entries(packageFiles(spec, workspaceGuide))) {
     const target = join(packageRoot, relativePath)
     if (relativePath.endsWith('.json')) writeJson(target, value)
     else writeText(target, value)

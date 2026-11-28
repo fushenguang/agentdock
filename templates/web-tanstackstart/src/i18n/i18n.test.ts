@@ -20,13 +20,13 @@ describe("locale configuration", () => {
     expect(
       localizedHref(
         {
-          pathname: "/en/hello",
+          pathname: "/en/settings",
           searchStr: "?from=overview",
           hash: "stored",
         },
         "zh-CN",
       ),
-    ).toBe("/zh-CN/hello?from=overview#stored");
+    ).toBe("/zh-CN/settings?from=overview#stored");
   });
 });
 

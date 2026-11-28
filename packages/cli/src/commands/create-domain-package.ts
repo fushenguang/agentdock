@@ -23,7 +23,7 @@ export const createDomainPackageCommand = defineCommand({
     json: { type: 'boolean', description: 'Print one machine-readable result' },
   },
   async run({ args }) {
-    const result = await provisionDomainPackage(args)
+    const result = await provisionDomainPackage(args, process.argv[1])
     if (args.json) process.stdout.write(JSON.stringify(result) + '\n')
     else if (result.ok) {
       console.log(`${result.status}: ${result.localPath}\nChecks: ${result.checks.join(', ')}`)
