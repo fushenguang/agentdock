@@ -143,6 +143,9 @@ describe('replaceDataLayerPlaceholder', () => {
 describe('shouldCopyTemplatePath', () => {
   it('skips generated artifacts, local env files, and SQLite database files', () => {
     expect(shouldCopyTemplatePath('/template/node_modules')).toBe(false)
+    expect(shouldCopyTemplatePath('/template/cache/tsconfig.app.tsbuildinfo')).toBe(false)
+    expect(shouldCopyTemplatePath('/template/test-results')).toBe(false)
+    expect(shouldCopyTemplatePath('/template/playwright-report')).toBe(false)
     expect(shouldCopyTemplatePath('/template/dist')).toBe(false)
     expect(shouldCopyTemplatePath('/template/.expo')).toBe(false)
     expect(shouldCopyTemplatePath('/template/ios')).toBe(false)

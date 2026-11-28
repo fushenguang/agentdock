@@ -73,6 +73,8 @@ const SKIP_DIR_NAMES = new Set([
   '.tanstack',
   '.nitro',
   'coverage',
+  'test-results',
+  'playwright-report',
 ])
 
 const SKIP_FILE_NAMES = new Set(['.env', '.env.local', '.DS_Store'])
@@ -89,6 +91,7 @@ export function shouldCopyTemplatePath(source: string): boolean {
   const name = basename(source)
   if (SKIP_DIR_NAMES.has(name) || SKIP_FILE_NAMES.has(name)) return false
   if (name.startsWith('.env.') && name !== '.env.example') return false
+  if (name.endsWith('.tsbuildinfo')) return false
   if (name.endsWith('.db') || name.includes('.db-')) return false
   return true
 }
