@@ -40,6 +40,8 @@ function packageSpec(overrides = {}) {
     displayName: 'New Domain',
     intent: 'Help the user complete one concrete domain outcome with a reviewable artifact.',
     owner: '@team',
+    referenceProjects: ['Baseline writing tool'],
+    referenceMaterials: ['Oral history handbook'],
     lifecycle: 'active',
     repositoryClass: 'product',
     ...overrides,
@@ -194,6 +196,10 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     )
 
     const catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'))
+    assert.equal(catalog.packages[0].releaseStage, 'preview')
+    const brief = readFileSync(join(root, 'apps/new-domain/PRODUCT.md'), 'utf8')
+    assert.match(brief, /Baseline writing tool/)
+    assert.match(brief, /Oral history handbook/)
     assert.equal(catalog.packages[0].contextEntry, 'apps/new-domain/AGENTS.md')
     assert.equal(catalog.specVersion, '0.3.0')
 
@@ -382,6 +388,8 @@ test('checks catalog metadata and accepts an approved no-Web product', () => {
     { hasweb: false },
     { hasWeb: 'false' },
     { artifactChannel: 'other' },
+    { referenceProjects: 'repo' },
+    { referenceMaterials: [' '] },
     { owner: 'x'.repeat(121) },
     { displayNameLocalized: { zh: '中文' } },
     { description: 'x'.repeat(501) },

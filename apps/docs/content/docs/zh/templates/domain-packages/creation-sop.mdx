@@ -1,0 +1,46 @@
+---
+title: 从四句构想到公开预览
+description: 独立领域包的创建、Gitee 交付、用户反馈与稳定版本约定。
+---
+
+## 用四句话提出一个包
+
+1. **我们想提供什么服务？** 提供可以打字或口述的 AI 写作服务，帮助人把故事写成小说或自传，既可自己珍藏，也可整理成出版稿。
+2. **谁可能会用？** 心里有故事的创作者，以及想为自己或家人留下回忆的退休老人。
+3. **用户如何使用？** 例如老人讲一段往事，在工作台校对口述稿，和 App Agent 一起分章，保存后下次接着写。
+4. **我们最想弄清什么？** 第一次讲完并看到一章草稿的人，还会不会回来继续讲第二段？
+
+把尚未验证的判断写成假设。第一版可以先支持一个小任务。需要迁移旧包时，保留已有作品和升级路径。旧 domain-packages 仓库仅供迁移参考。
+
+## 创建并交付源码仓
+
+本机准备 Git 身份、Node、pnpm、Gitee SSH 身份和有企业建仓权限的 GITEE_TOKEN。为实际企业设置 AGENTDOCK_GITEE_NAMESPACE，值形如 enterprise:my-team。三种入口都使用同一套 spec 校验、生成器和交付流程。
+
+```sh
+# 人工交互：回答四个问题，输入包 ID、名称、owner 和目标企业
+agentdock create-domain-package
+
+# Agent：直接提交一段 20–500 字符的说明，可显式指定产品身份
+agentdock create-domain-package --brief '帮想写自传的人口述往事、整理成章并保存，观察他们是否愿意继续写第二章。' --id voice-memoir --display-name 口述自传 --owner writing-team --json
+
+# Agent/CI：固定 spec 便于审查和重放
+agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
+```
+
+文本模式保留原文。省略身份时，包 ID 根据原文摘要生成，名称取开头，owner 默认 @product-team。交互向导可加 `--dry-run` 预演；文字或 spec 模式可加 `--dry-run --json` 查看包 ID、目录、远端及检查计划。参考项目放入 spec 的 referenceProjects 字符串数组，文章、论文的标题、链接或 DOI 放入 referenceMaterials。两项均可省略。
+
+命令在本地生成 dp-包ID，安装依赖、检查、测试，有 Web 时构建，然后提交 main。在指定企业创建空仓，将该提交推送并复核远端 main。记录结果里的 repo.cloneUrl 和 initialCommitSha。沿用已记录的目录、输入和目标可重试交付；遇到已有的不相关仓库应更换目标或核实归属。对于已有的仅本地 spec 流程，省略所有远端参数并保持 AGENTDOCK_GITEE_NAMESPACE 未设置即可。
+
+提交源码到 Gitee 后，仍需构建和分发用户可安装的包。
+
+## 发布、反馈与稳定承诺
+
+| 时点 | 负责人和 Agent 的动作 | 交付依据 |
+| --- | --- | --- |
+| 0.1.0 Preview | 实现四句说明里的一个可体验任务，从普通分发入口直接给用户试用。发布前在用户能看到的位置展示“预览版”、可试内容和反馈入口。 | 安装实际产物，走通该任务，并从同一版本找到反馈入口。 |
+| 后续 0.x | 在包的 PRODUCT.md 记录本轮问题，在 roadmap.yaml 选择改动；把用户原话、对应版本和试用结果放在已有反馈渠道。 | 能说清哪条反馈改变了什么决定，以及下一版要验证什么。 |
+| 1.0.0 | 团队确认核心业务和主方向，写明稳定任务、已有作品的升级行为和需要维持的能力契约，移除预览提示。 | 用真实任务和旧版本作品做回归，记录负责人确认的稳定承诺。 |
+
+生成的项目 catalog.json 用 releaseStage 记录 preview 或 stable。发布者需将成熟度传给用户可见的分发页面，并检查显示结果。
+
+直接使用团队现有的发布渠道；阶段划分无需新增部署环境。包负责内容、状态和能力，App Agent 负责推理。发布记录分别注明源码提交、产物版本、安装结果和用户任务结果。

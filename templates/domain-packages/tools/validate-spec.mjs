@@ -77,6 +77,14 @@ export function validateSpec(spec) {
       errors.push('noWebException.approvedBy is required')
     }
   }
+  for (const key of ['referenceProjects', 'referenceMaterials']) {
+    const value = spec[key]
+    if (
+      value !== undefined &&
+      (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim()))
+    )
+      errors.push(`${key} must be a list of nonempty references`)
+  }
   if (errors.length > 0) throw new Error(errors.join('; '))
   return {
     id: spec.id,
@@ -87,6 +95,8 @@ export function validateSpec(spec) {
     },
     description: spec.description?.trim(),
     intent: spec.intent.trim(),
+    referenceProjects: spec.referenceProjects ?? [],
+    referenceMaterials: spec.referenceMaterials ?? [],
     owner: spec.owner.trim(),
     version: spec.version ?? '0.1.0',
     lifecycle: 'active',

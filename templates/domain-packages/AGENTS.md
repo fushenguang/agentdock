@@ -1,24 +1,28 @@
 # Domain Packages Workspace — Agent Execution Boundaries
 
-This repository is intentionally empty of business packages. It is a standards-driven workspace
-where a human or AI coding agent creates the first formal domain package through a deterministic
-generator.
+Start with `catalog.json`. If it lists a package, open its `contextEntry` and
+package-local `PRODUCT.md` (create the brief for older packages if missing).
+For an empty catalog, follow the create-domain-package skill once.
 
-## Required order
+## Working agreements
 
-1. Read `README.md`, `standards-lock.json`, and the relevant skill under `.agents/skills/`.
-2. For agent/CI work, write a non-interactive `package-spec.json` matching
-   `schemas/package-spec.schema.json`, then run `pnpm create:package --spec package-spec.json`.
-3. For an interactive human session, run `pnpm create:package` and answer the package id and intent
-   prompts; do not create a temporary spec only to satisfy the generator.
-4. Read the generated `apps/<package-id>/AGENTS.md` before changing package content.
-5. Before any package Web design or page work, use the `domain-package-web-design` skill and then
+- Read prior decisions first. Ask when missing information changes the outcome.
+  State a reversible assumption and continue for minor details.
+- Before a consequential change, identify the main failure mode and how to check it.
+- Prioritize correctness and safety, then explicit task constraints. Explain material tradeoffs.
+- For handoffs, record the change, verification and remaining unknowns. Use the declared schema for machine consumers.
+- For decisions that change product direction, weigh evidence for and against.
+- When the goal rests on a questionable premise, explain it and agree on any change of goal.
+
+## Package work
+
+1. Before any package Web design or page work, use the `domain-package-web-design` skill and then
    `astryx-web-design`. Establish the package audience, hierarchy, visual direction, and page grammar
    before implementation.
-6. Before creating or structurally changing a page, ask for its core function and primary action and
+2. Before creating or structurally changing a page, resolve its core function and primary action from product decisions or ask the owner, then
    record the page brief in `apps/web/DESIGN.md`.
-7. Finish with `pnpm check` and the generated package-specific commands.
-8. Before delivery, prove the package at four separate layers: source checks, built artifact
+3. Finish with `pnpm check` and the generated package-specific commands.
+4. Before delivery, prove the package at four separate layers: source checks, built artifact
    startup, App-hosted interaction, and visible UI acceptance. A dev server or mounted DOM is
    not delivery evidence.
 
@@ -36,16 +40,3 @@ generator.
 - `apps/<package-id>/web/` and generated seed databases are build staging, never source.
 - Product roadmaps belong under `apps/<package-id>/roadmap.yaml`, not the workspace root or `apps/docs/`.
 - Do not copy another package implementation. Extract a minimal pattern into the practice pack.
-
-## Initial task protocol
-
-Before creating the first package, the agent must obtain explicit human decisions for:
-
-- package id;
-- one-sentence domain outcome;
-- display name;
-- owner;
-- whether Web is intentionally omitted.
-
-Formal packages default to `hasWeb: true`. A no-Web formal package requires an approved
-`noWebException` in the package spec.

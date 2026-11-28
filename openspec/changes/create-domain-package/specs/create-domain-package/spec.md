@@ -27,3 +27,17 @@ The command SHALL support creating and pushing to a Gitee enterprise repository 
 
 - **WHEN** the target already exists and cannot be tied to this creation
 - **THEN** the command fails without modifying it
+
+### Requirement: Product brief and terminal creation
+
+The CLI SHALL accept a product brief or collect the service, likely users, usage and preview question in an interactive terminal. Both paths SHALL validate the generated spec and use the same local and Gitee delivery workflow as file-based creation.
+
+#### Scenario: Agent supplies a brief
+
+- **WHEN** an agent supplies a brief and an enterprise namespace for a dry run
+- **THEN** the command returns a deterministic package id and remote target without creating either repository
+
+#### Scenario: Package created with references
+
+- **WHEN** a spec includes referenceProjects or referenceMaterials
+- **THEN** the package product brief preserves the supplied project references and articles or papers

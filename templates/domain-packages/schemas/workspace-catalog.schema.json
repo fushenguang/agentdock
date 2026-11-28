@@ -69,6 +69,9 @@
             "type": "string",
             "pattern": "^\\d+\\.\\d+\\.\\d+$"
           },
+          "releaseStage": {
+            "enum": ["preview", "stable"]
+          },
           "artifactChannel": {
             "enum": ["pending", "oss", "github-release", "private-registry"]
           },

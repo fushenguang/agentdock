@@ -9,4 +9,6 @@ description: Prepare a reproducible source-only release without committing build
 2. Build the package artifact through the package's release command.
 3. Record package id/version, template standards versions, build entry, and checksum.
 4. Leave generated output out of Git.
-5. Require human approval before publishing.
+5. For 0.x, verify the visible Preview label, one usable task and feedback entry in the distributed package.
+6. For 1.0.0, record the agreed core behavior and verify upgrades of existing user work.
+7. Require human approval before publishing.

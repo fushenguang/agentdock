@@ -1,6 +1,6 @@
 # Domain Packages Workspace
 
-An empty, standards-driven workspace for creating formal domain packages. The template ships no
+A standards-driven workspace for creating formal domain packages. The template ships no
 business package by design; it carries the generator, schemas, OpenSpec directory, documentation
 workspace, practice pack, and agent skills needed to create one correctly.
 
@@ -15,7 +15,9 @@ apps/web/               # generated package Web source
 tools/                  # generators and workspace checks
 ```
 
-## Create the first package
+For a generated product, follow the catalog entry and open its PRODUCT.md. Capture the service, likely users, how they use it, and the question the preview should answer. Ship 0.1.0 to users with a visible Preview label and feedback entry. At 1.0.0 record the confirmed core behavior and its upgrade and regression checks.
+
+## Create the first package in an empty workspace
 
 Interactive humans can run the generator directly:
 

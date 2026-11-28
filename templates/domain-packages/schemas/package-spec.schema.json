@@ -57,6 +57,14 @@
       "type": "boolean",
       "default": true
     },
+    "referenceProjects": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "referenceMaterials": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "artifactChannel": {
       "enum": ["pending", "oss", "github-release", "private-registry"]
     },

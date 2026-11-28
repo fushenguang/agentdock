@@ -62,6 +62,10 @@ const lock = existsSync(lockFile) ? readJson(lockFile) : { standards: {} }
 const ids = new Set()
 
 for (const entry of catalog.packages) {
+  if (entry.releaseStage !== undefined) {
+    const expected = String(entry.packageVersion).startsWith('0.') ? 'preview' : 'stable'
+    if (entry.releaseStage !== expected) error(`${entry.id}: expected releaseStage ${expected}`)
+  }
   if (ids.has(entry.id)) error(`duplicate catalog id: ${entry.id}`)
   ids.add(entry.id)
   const packageRoot = join(workspaceRoot, 'apps', entry.id)
