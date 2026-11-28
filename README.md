@@ -96,7 +96,7 @@ npx @cogito.ai/cli@latest init --name studio --display-name 'Design Studio' --te
 
 ### Create and verify a domain package
 
-Run the command without arguments in a terminal for guided creation. Agents can pass a brief directly. Set AGENTDOCK_GITEE_NAMESPACE to your enterprise namespace for brief mode. Optional spec fields referenceProjects and referenceMaterials accept lists of project references and articles or papers.
+Run the command without arguments in a terminal for guided creation. Enter a product ID such as `novelist` (repository `dp-novelist`), a user-facing name and a maintainer. For Gitee enter the enterprise path alone, such as `my-team`, or `enterprise:my-team`. Entering an existing repository path prompts for a correction. Agents can pass a brief directly. Set AGENTDOCK_GITEE_NAMESPACE to your enterprise namespace for brief mode. Optional spec fields referenceProjects and referenceMaterials accept lists of project references and articles or papers.
 
 ```sh
 agentdock create-domain-package

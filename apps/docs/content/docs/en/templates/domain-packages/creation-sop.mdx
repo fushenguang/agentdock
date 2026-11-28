@@ -24,6 +24,8 @@ agentdock create-domain-package --brief 'Help people dictate memories, edit and 
 agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
 ```
 
+For example, enter `novelist` as the package ID (the wizard also recognizes `dp-novelist`), a display name such as “Novels and Memoirs”, and a maintainer such as `official`. If your Gitee enterprise path is `waitcate`, enter `waitcate` or `enterprise:waitcate`. The destination is `waitcate/dp-novelist`. A repository path prompts you to correct that field while retaining your earlier answers.
+
 The terminal wizard, text brief and JSON spec use the same validation and delivery path. Use `--dry-run` to inspect the destination and checks. In brief mode the original text is retained. Omitted package IDs derive from the brief, names from its opening and the owner defaults to `@product-team`. A spec can include string arrays `referenceProjects` and `referenceMaterials` for comparison projects and article or paper titles, links or DOIs.
 
 The CLI creates a local product repository, installs dependencies, runs checks and tests, builds Web packages and commits to main. With a Gitee destination it creates an empty remote, pushes the commit and verifies remote main. Record `repo.cloneUrl` and `initialCommitSha`. Retry with the same directory, input and destination. For local-only spec creation, omit the remote options and leave `AGENTDOCK_GITEE_NAMESPACE` unset.
