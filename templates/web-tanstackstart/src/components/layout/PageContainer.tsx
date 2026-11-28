@@ -24,32 +24,12 @@ const styles = stylex.create({
     "@container (min-width: 640px)": { maxWidth: "44rem" },
     "@container (min-width: 960px)": { maxWidth: "56rem" },
   },
-  /**
-   * Full-height pages (for example the one-screen skeleton of a second-level page): fill the
-   * remaining height of `main`'s content box (`TemplateShell.main` is a flex column) so the page
-   * itself does not scroll and scrolling happens only inside the content container. Off by default.
-   */
-  fullHeight: {
-    flex: 1,
-    minHeight: 0,
-    overflow: "hidden",
-    /**
-     * `TemplateShell` is `min-height: 100dvh` (not a fixed height), so content taller than the
-     * viewport is never compressed — a full-height page has to cap itself. The shell reserves
-     * `4.5rem` for the bottom navigation plus `1.25rem` of `main` block-start padding (the larger
-     * of the two density steps), so the cap is `100dvh - 5.75rem`. The narrow step is 8px taller
-     * than the cap accounts for, which is acceptable.
-     *
-     * This number is coupled to `TemplateShell` (its `4.5rem` bottom reservation and its density
-     * steps) — change them together.
-     */
-    maxHeight: "calc(100dvh - 5.75rem)",
-  },
+  fullHeight: { flex: 1 },
 });
 
 interface PageContainerProps {
   readonly children: ReactNode;
-  /** Full-height pages: fill `main`'s remaining height (the page does not scroll; the inner container does). */
+  /** Full-height pages: fill `main`'s remaining height while the document scrolls. */
   readonly isFullHeight?: boolean;
 }
 

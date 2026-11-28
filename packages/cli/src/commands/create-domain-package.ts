@@ -8,6 +8,10 @@ export const createDomainPackageCommand = defineCommand({
   },
   args: {
     spec: { type: 'string', description: 'Path or HTTPS URL to package-spec.json' },
+    brief: { type: 'string', description: 'Product brief (20–500 characters)' },
+    id: { type: 'string', description: 'Package id for brief or interactive mode' },
+    'display-name': { type: 'string', description: 'Package name for brief or interactive mode' },
+    owner: { type: 'string', description: 'Owner for brief or interactive mode' },
     dir: { type: 'string', description: 'Target directory (default: dp-<id>)' },
     provider: { type: 'string', description: 'Git service (gitee)' },
     namespace: { type: 'string', description: 'Gitee enterprise namespace, enterprise:<path>' },
@@ -19,7 +23,7 @@ export const createDomainPackageCommand = defineCommand({
     json: { type: 'boolean', description: 'Print one machine-readable result' },
   },
   async run({ args }) {
-    const result = await provisionDomainPackage(args)
+    const result = await provisionDomainPackage(args, process.argv[1])
     if (args.json) process.stdout.write(JSON.stringify(result) + '\n')
     else if (result.ok) {
       console.log(`${result.status}: ${result.localPath}\nChecks: ${result.checks.join(', ')}`)

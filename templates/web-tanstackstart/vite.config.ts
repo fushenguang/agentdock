@@ -1,6 +1,7 @@
 import { astryxStylex } from "@astryxdesign/build/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -25,6 +26,21 @@ export default defineConfig({
     },
   },
   plugins: [
+    {
+      name: "domain-package-hosted-build",
+      apply: "build",
+      config() {
+        if (existsSync(path.join(rootDir, "src/server/hosted-runtime.mjs"))) {
+          return {
+            ssr: {
+              noExternal: true,
+              external: ["better-sqlite3", "ffmpeg-static", "ffprobe-static"],
+            },
+          };
+        }
+        return {};
+      },
+    },
     ...clientOnlyLayerSplit(
       astryxStylex({
         dev: process.env.NODE_ENV === "development",

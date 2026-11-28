@@ -77,6 +77,38 @@ export function validateSpec(spec) {
       errors.push('noWebException.approvedBy is required')
     }
   }
+  for (const key of ['referenceProjects', 'referenceMaterials']) {
+    const value = spec[key]
+    if (
+      value !== undefined &&
+      (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim()))
+    )
+      errors.push(`${key} must be a list of nonempty references`)
+  }
+  if (
+    spec.webTemplate !== undefined &&
+    (typeof spec.webTemplate !== 'string' ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(spec.webTemplate) ||
+      spec.hasWeb === false)
+  )
+    errors.push('webTemplate requires a Web surface and a registered template ID')
+  const scenario = spec.primaryScenario
+  if (scenario !== undefined) {
+    const required = fields.primaryScenario.required
+    if (
+      !scenario ||
+      typeof scenario !== 'object' ||
+      Array.isArray(scenario) ||
+      Object.keys(scenario).some((key) => !required.includes(key)) ||
+      required.some(
+        (key) =>
+          typeof scenario[key] !== 'string' || !scenario[key].trim() || scenario[key].length > 500,
+      )
+    )
+      errors.push(
+        'primaryScenario requires person, moment, input, output, alternative and boundary',
+      )
+  }
   if (errors.length > 0) throw new Error(errors.join('; '))
   return {
     id: spec.id,
@@ -87,6 +119,10 @@ export function validateSpec(spec) {
     },
     description: spec.description?.trim(),
     intent: spec.intent.trim(),
+    primaryScenario: spec.primaryScenario,
+    webTemplate: spec.webTemplate,
+    referenceProjects: spec.referenceProjects ?? [],
+    referenceMaterials: spec.referenceMaterials ?? [],
     owner: spec.owner.trim(),
     version: spec.version ?? '0.1.0',
     lifecycle: 'active',

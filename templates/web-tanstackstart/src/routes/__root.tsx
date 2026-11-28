@@ -16,7 +16,6 @@ import {
 import { AppearanceProvider } from "@/components/appearance";
 import type { AppearanceState } from "@/components/appearance/appearance";
 import { getServerAppearance } from "@/components/appearance/appearance-data";
-import { readAppearanceCookie } from "@/components/appearance/appearance-persistence";
 import { AppI18nProvider, DEFAULT_LOCALE, isSupportedLocale } from "@/i18n";
 import * as stylex from "@stylexjs/stylex";
 import appCss from "../styles/app.css?url";
@@ -27,17 +26,9 @@ const styles = stylex.create({
   },
 });
 
-async function getInitialAppearance(): Promise<AppearanceState> {
-  if (import.meta.env.SSR) {
-    return getServerAppearance();
-  }
-
-  return readAppearanceCookie();
-}
-
 export const Route = createRootRoute({
   beforeLoad: async () => ({
-    appearance: await getInitialAppearance(),
+    appearance: await getServerAppearance(),
   }),
   component: RootComponent,
   notFoundComponent: NotFound,

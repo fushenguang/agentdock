@@ -1,6 +1,6 @@
 # Domain Packages Workspace
 
-An empty, standards-driven workspace for creating formal domain packages. The template ships no
+A standards-driven workspace for creating formal domain packages. The template ships no
 business package by design; it carries the generator, schemas, OpenSpec directory, documentation
 workspace, practice pack, and agent skills needed to create one correctly.
 
@@ -15,7 +15,9 @@ apps/web/               # generated package Web source
 tools/                  # generators and workspace checks
 ```
 
-## Create the first package
+For a generated product, follow the catalog entry and open its PRODUCT.md. Capture the service, likely users, how they use it, and the question the preview should answer. Ship 0.1.0 to users with a visible Preview label and feedback entry. At 1.0.0 record the confirmed core behavior and its upgrade and regression checks.
+
+## Create the first package in an empty workspace
 
 Interactive humans can run the generator directly:
 
@@ -45,8 +47,8 @@ pnpm check
 ```
 
 The generator creates the package declarations under `apps/<package-id>/`, package-local agent
-context, machine-readable package and Web surfaces, capability catalog, roadmap, and the fixed
-`apps/web/` `web-tanstackstart` workspace member. Generated declarations target domain-package
+context, machine-readable package and Web surfaces, capability catalog, roadmap, and a Web project under
+`apps/web/` (default template: `web-tanstackstart`). Generated declarations target domain-package
 spec `>=2.0.0 <3.0.0` and protocol `=2.0.0`, including the v2 surface, caller-based Web
 authorization, structured capability errors, and the multi-skill index.
 
@@ -78,11 +80,11 @@ pnpm build:<package-id>-package
 pnpm smoke:<package-id>-package
 ```
 
-The generated package Web commands target the fixed workspace member by its standard name:
+The generated package Web commands target its directory:
 
 ```bash
-pnpm --filter web dev
-pnpm --filter web check
+pnpm --dir apps/web dev
+pnpm --dir apps/web check
 ```
 
 A generated package also exposes `start:web`, which launches the installed `apps/web` production server. The public template's `apps/<package-id>/web/` directory is release staging, and the build command automatically assembles the hosted runtime (`server.mjs`, protocol runtime, vault supply, and capability service) before running the startup smoke. Call `pnpm smoke:<package-id>-package` when the staged artifact needs an independent readiness check.
@@ -118,3 +120,12 @@ changing the theme alone is not a migration.
 
 This template records the tested AgentDock CLI version in `standards-lock.json`. Package creation uses
 that exact version rather than floating to `latest`.
+
+
+## Alternative Web implementations
+
+`webTemplate` in the spec selects a registered workspace-capable AgentDock template. The default is `web-tanstackstart`. For a team-maintained stack set `AGENTDOCK_WEB_SCAFFOLD` in your shell to a trusted executable. The generator calls it from the new workspace with `--dir <absolute-web-directory> --id <package-id>`. Supply a package.json with dev, check, build and start scripts. The workspace runs these from apps/web independently of the member’s name.
+
+The framework and backend are product decisions. You may patch or vendor the hosted runtime while keeping the platform protocol and evidence requirements. A build emits static files under `dist/client` and an ES module default export with a fetch handler under `dist/server/server.js`. Emit a standalone `dist/server/assets/capability-service.mjs` exporting executeCapability, or set `domainPackage.capabilityEntry` in the Web manifest to a package-relative service. A standalone .mjs is copied and a TypeScript entry is bundled with the Web's Vite. The default discovery order is src/server/capability-service.ts then .mjs. Include runtime dependencies required by the built artifact.
+
+The stock Web offers `pnpm check:astryx` for Astryx-specific design and provenance checks. To exercise viewport scrolling, start the generated Web and run `pnpm --dir apps/web check:browser` with `CHROME_PATH` pointing to Chrome.

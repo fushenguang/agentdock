@@ -9,8 +9,8 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { copyHostedRuntimeOutputs } from './hosted-runtime/assemble.mjs'
+import { join, resolve, sep } from 'node:path'
+import { buildCapabilityService, copyHostedRuntimeOutputs } from './hosted-runtime/assemble.mjs'
 import { smokePackagedRuntime } from './smoke-package.mjs'
 
 const repositoryRoot = process.cwd()
@@ -37,7 +37,7 @@ for (const requiredPath of [
 }
 
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
-const build = spawnSync(pnpm, ['--filter', 'web', 'build'], {
+const build = spawnSync(pnpm, ['run', 'build'], {
   cwd: appRoot,
   stdio: 'inherit',
 })
@@ -55,13 +55,26 @@ for (const assetDirectory of ['client', 'server']) {
 }
 copyHostedRuntimeOutputs({ outputRoot })
 
-const capabilityServiceSource = join(appRoot, 'src', 'server', 'capability-service.mjs')
-if (!existsSync(capabilityServiceSource)) {
-  console.error(`missing hosted capability service: ${capabilityServiceSource}`)
-  process.exit(1)
+const capabilityTarget = join(outputRoot, 'server', 'assets', 'capability-service.mjs')
+if (!existsSync(capabilityTarget)) {
+  const source = join(appRoot, 'src', 'server', 'capability-service')
+  const configured = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8')).domainPackage
+    ?.capabilityEntry
+  const entry = configured
+    ? resolve(appRoot, configured)
+    : [source + '.ts', source + '.mjs'].find(existsSync)
+  if (!entry || !entry.startsWith(appRoot + sep) || !existsSync(entry)) {
+    throw new Error(
+      'Build dist/server/assets/capability-service.mjs or provide a package-local domainPackage.capabilityEntry.',
+    )
+  }
+  if (entry.endsWith('.mjs')) {
+    mkdirSync(join(outputRoot, 'server', 'assets'), { recursive: true })
+    cpSync(entry, capabilityTarget)
+  } else {
+    await buildCapabilityService({ appRoot, entry, outputRoot })
+  }
 }
-mkdirSync(join(outputRoot, 'server', 'assets'), { recursive: true })
-cpSync(capabilityServiceSource, join(outputRoot, 'server', 'assets', 'capability-service.mjs'))
 
 function packagedTextFiles(directory) {
   const files = []

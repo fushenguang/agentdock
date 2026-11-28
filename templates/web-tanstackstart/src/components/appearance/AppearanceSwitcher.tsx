@@ -10,8 +10,10 @@ const MODE_LABEL_KEYS = {
 } satisfies Record<AppearanceMode, string>;
 
 export function AppearanceSwitcher() {
-  const { themeName, mode, setThemeName, setMode } = useAppearance();
+  const { themeName, mode, isHostControlled, setThemeName, setMode } = useAppearance();
   const t = useTranslator();
+
+  if (isHostControlled) return <span>{t("agentdock.appearance.followHost")}</span>;
 
   const items: DropdownMenuOption[] = [
     {

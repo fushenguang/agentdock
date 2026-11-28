@@ -78,7 +78,7 @@ Run a command with `npx @cogito.ai/cli@latest`, or install `@cogito.ai/cli` glob
 | Command                                     | When to use it                                                                                                                      |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `init`                                      | Scaffold an application or workspace. Run interactively, or supply `--name`, `--template` and `--json` in CI.                       |
-| `create-domain-package`                     | Create and verify a standalone `dp-<id>` product from one local or HTTPS JSON spec. Optionally deliver its initial commit to Gitee. |
+| `create-domain-package`                     | Create and verify a standalone `dp-<id>` product from a brief, terminal prompts or a local/HTTPS spec. Optionally deliver its initial commit to Gitee. |
 | `auth login`, `auth status`, `auth logout`  | Manage local sign-in for hosted skill indexing. `--provider` selects a configured provider.                                         |
 | `skill validate <dir>`                      | Check a directory containing `SKILL.md`.                                                                                            |
 | `skill publish <dir> --registry <checkout>` | Write a local registry manifest entry. In `--json` output, `indexed` reports whether hosted indexing succeeded.                     |
@@ -96,6 +96,15 @@ npx @cogito.ai/cli@latest init --name studio --display-name 'Design Studio' --te
 
 ### Create and verify a domain package
 
+Run the command without arguments in a terminal for guided creation. Agents can pass a brief directly. Set AGENTDOCK_GITEE_NAMESPACE to your enterprise namespace for brief mode. Optional spec fields referenceProjects and referenceMaterials accept lists of project references and articles or papers.
+
+```sh
+agentdock create-domain-package
+agentdock create-domain-package --brief "Help people dictate a memoir and return later to revise each chapter." --id voice-memoir --namespace enterprise:my-team --json
+```
+
+[Domain package SOP](./apps/docs/content/docs/zh/templates/domain-packages/creation-sop.mdx)
+
 Save this as `package-spec.json`. Web is enabled by default. For an intentionally headless package, set `hasWeb` to `false` and supply `noWebException.reason` and `noWebException.approvedBy`. The [spec schema](./templates/domain-packages/schemas/package-spec.schema.json) also covers bilingual names, descriptions and versions.
 
 ```json
@@ -104,6 +113,8 @@ Save this as `package-spec.json`. Web is enabled by default. For an intentionall
   "displayName": "Design Studio",
   "intent": "Create and export a design from a workspace conversation.",
   "owner": "@design",
+  "referenceProjects": ["Design editor prototype"],
+  "referenceMaterials": ["Design interview notes"],
   "lifecycle": "active",
   "repositoryClass": "product"
 }

@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolveDomainPackageInput, type DomainPackageInput } from './domainPackageInput.js'
 import { createDomainPackage } from './domainPackages.js'
 import { deliverGiteeRepository, giteeTarget } from './giteeRepository.js'
 import { getTemplate } from './registry.js'
@@ -10,9 +11,11 @@ import { getTemplateSourceDir, scaffoldProject } from './scaffold.js'
 
 const MAX_SPEC_BYTES = 64 * 1024
 
-async function readSpec(source: string) {
+async function readSpec(source: string | undefined, inline?: string) {
   let text: string
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(source)) {
+  if (inline !== undefined) text = inline
+  else if (!source) throw new Error('--spec requires a file or HTTPS URL')
+  else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(source)) {
     const url = new URL(source)
     if (url.protocol !== 'https:' || url.username || url.password) {
       throw new Error('Online specs require HTTPS without URL credentials')
@@ -75,23 +78,22 @@ interface CreationState {
   repoId?: number
 }
 
-export async function provisionDomainPackage(options: {
-  spec?: string
-  dir?: string
-  provider?: string
-  namespace?: string
-  visibility?: string
-  'dry-run'?: boolean
-}) {
+export async function provisionDomainPackage(
+  options: DomainPackageInput & {
+    dir?: string
+    'dry-run'?: boolean
+  },
+  cliEntry?: string,
+) {
   let phase = 'input'
   let localPath: string | undefined
   try {
-    if (!options.spec) throw new Error('--spec is required')
-    const spec = await readSpec(options.spec)
+    const input = await resolveDomainPackageInput(options)
+    const spec = await readSpec(input.source, input.inline)
     const name = `dp-${spec.id}`
     localPath = resolve(options.dir ?? name)
     const specSha256 = createHash('sha256').update(spec.text).digest('hex')
-    const target = giteeTarget(options, name)
+    const target = giteeTarget(input.target, name)
     const destination = target ? `${target.url}#${target.visibility}` : null
     const stateFile = join(localPath, '.git', 'agentdock-domain-package.json')
     const state: CreationState | undefined = existsSync(stateFile)
@@ -176,7 +178,7 @@ export async function provisionDomainPackage(options: {
         targetDir: cwd,
         input: { spec: specPath },
         quiet: true,
-        env,
+        env: cliEntry ? { ...env, AGENTDOCK_RUNNING_CLI: resolve(cliEntry) } : env,
       })
       if (!generated.ok) throw new Error(generated.stderr || generated.message)
       run('git', ['init', '-b', 'main'])

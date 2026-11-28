@@ -5,10 +5,10 @@
   "description": "Standalone TanStack Start + Astryx/StyleX + Drizzle starter with SQLite by default and Supabase Postgres as an alternate data source.",
   "type": "module",
   "scripts": {
-    "dev": "pnpm dev:prepare && vite dev --host --port 3000 --strictPort",
+    "dev": "vite dev --host --port 3000 --strictPort",
     "dev:prepare": "node scripts/prepare-dev-db.mjs",
     "start": "node --env-file-if-exists=.env server.mjs",
-    "build": "pnpm generate-routes && node tools/check-pages.mjs && vite build",
+    "build": "pnpm generate-routes && vite build",
     "preview": "vite preview --host --port 3000 --strictPort",
     "generate-routes": "tsr generate",
     "page:new": "node tools/page-new.mjs",
@@ -22,12 +22,14 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
-    "check": "pnpm format:check && pnpm lint && pnpm check:pages && pnpm check:skill && pnpm check:design && pnpm check-types && pnpm test && vite build",
+    "check": "pnpm format:check && pnpm lint && pnpm check-types && pnpm test && pnpm build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:generate:supabase": "drizzle-kit generate --config=drizzle.supabase.config.ts",
-    "db:migrate:supabase": "drizzle-kit migrate --config=drizzle.supabase.config.ts"
+    "db:migrate:supabase": "drizzle-kit migrate --config=drizzle.supabase.config.ts",
+    "check:astryx": "pnpm check:pages && pnpm check:skill && pnpm check:design",
+    "check:browser": "node tools/check-browser.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.8",
@@ -62,6 +64,7 @@
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
+    "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"

@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { syncAgentSkillLinks } from './sync-agent-skills.mjs'
+import { publicDescription, releaseStage } from './release-stage.mjs'
 import { validateSpec } from './validate-spec.mjs'
 
 const toolRoot = dirname(fileURLToPath(import.meta.url))
@@ -267,7 +268,11 @@ function descriptor({ id, kind, title, description, access, risk, whenToUse }) {
   }
 }
 
-function packageFiles(spec) {
+function packageFiles(spec, workspaceGuide) {
+  const scenario = spec.primaryScenario
+  const scenarioSentence = scenario
+    ? `${scenario.person} — ${scenario.moment}: ${scenario.input} → ${scenario.output}`
+    : 'Primary scenario pending owner review. Complete the first section of PRODUCT.md before scheduling features.'
   const capabilitySlug = `${spec.id}.workbench.get-state`.replaceAll('.', '-')
   const workflowIntentId = `${spec.id}-outcome`
   const starterCapabilityId = `${spec.id}.workbench.get-state`
@@ -285,10 +290,10 @@ function packageFiles(spec) {
     'package.json': {
       name: `@thefoolai/domain-package-${spec.id}`,
       version: spec.version,
-      description: spec.description ?? spec.intent,
+      description: publicDescription(spec.version, spec.description ?? spec.intent),
       ...(spec.displayNameLocalized ? { displayNameLocalized: spec.displayNameLocalized } : {}),
       type: 'module',
-      scripts: spec.hasWeb ? { 'start:web': 'pnpm --dir ../.. --filter web start' } : {},
+      scripts: spec.hasWeb ? { 'start:web': 'pnpm --dir ../web start' } : {},
       license: 'Apache-2.0',
     },
     'contract.json': {
@@ -300,8 +305,9 @@ function packageFiles(spec) {
         contentVersion: `=${spec.version}`,
       },
       scopeBoundary: {
-        in: [spec.intent],
+        in: [scenarioSentence],
         out: [
+          ...(scenario ? [scenario.boundary] : []),
           'package-owned LLM calls, agent loops, conversation context, or tool policy',
           'unrelated domain work that belongs in another package',
         ],
@@ -391,9 +397,49 @@ function packageFiles(spec) {
       'do not call an LLM from the package, and do not treat chat history as the package system of record.',
       '',
     ].join('\n'),
+    'PRODUCT.md': [
+      `# ${spec.displayName}`,
+      '',
+      '## Primary scenario',
+      '',
+      ...Object.entries({
+        Person: scenario?.person,
+        'Opening moment': scenario?.moment,
+        'Input in hand': scenario?.input,
+        'Output in the first five minutes': scenario?.output,
+        'Current workaround': scenario?.alternative,
+        'Outside scope': scenario?.boundary,
+      }).map(
+        ([label, value]) =>
+          `- ${label}: ${value ?? 'Confirm with the owner before scheduling a feature.'}`,
+      ),
+      '',
+      '## Product brief',
+      '',
+      spec.intent,
+      '',
+      'Describe the service, its users, how they will use it, and the question this preview should answer.',
+      '',
+      '## Preview and feedback',
+      '',
+      'Before release, record the task users can try, where to send feedback, and how existing work survives an update.',
+      '',
+      '## Reference projects',
+      '',
+      ...(spec.referenceProjects.length
+        ? spec.referenceProjects.map((item) => '- ' + item)
+        : ['None supplied.']),
+      '',
+      '## Articles and papers',
+      '',
+      ...(spec.referenceMaterials.length
+        ? spec.referenceMaterials.map((item) => '- ' + item)
+        : ['None supplied.']),
+      '',
+    ].join('\n'),
     'roadmap.yaml': [
       'scope: package',
-      `title: ${spec.displayName}`,
+      `title: ${JSON.stringify(spec.displayName)}`,
       `packageVersion: ${spec.version}`,
       '',
       'now:',
@@ -410,16 +456,20 @@ function packageFiles(spec) {
     'AGENTS.md': [
       `# ${spec.displayName} package`,
       '',
-      'Start with `contract.json`, `agent/surface.json`, and `roadmap.yaml`.',
+      'Start with `PRODUCT.md`, `contract.json`, `agent/surface.json`, and `roadmap.yaml`.',
+      '',
+      'Review the primary scenario in `PRODUCT.md` first: scenario → features → boundaries → design.',
       '',
       '## Verification',
       '',
       '```bash',
       `pnpm check:${spec.id}`,
-      `pnpm build:${spec.id}-package`,
+      ...(spec.hasWeb ? [`pnpm build:${spec.id}-package`] : []),
       '```',
       '',
-      'Generated `web/` output is never edited or committed.',
+      'The workspace guide below uses paths relative to the repository root.',
+      '',
+      workspaceGuide.trimEnd(),
       '',
     ].join('\n'),
     'agent/surface.json': {
@@ -654,7 +704,7 @@ function packageFiles(spec) {
     'skills/workbench-guide/SKILL.md': [
       '---',
       'name: workbench-guide',
-      `description: Guide one ${spec.displayName} outcome through declared capabilities and the package Web.`,
+      `description: ${JSON.stringify('Guide one ' + spec.displayName + ' outcome through declared capabilities and the package Web.')}`,
       '---',
       '',
       '# Workbench guide',
@@ -691,8 +741,7 @@ function starterCapabilityService(spec) {
     ' * Starter capability service generated by the domain-packages template.',
     ' * Replace this generic workbench response as domain behavior grows.',
     ' */',
-    'export async function executeCapability(capabilityId, input, context) {',
-    '  void input;',
+    'export async function executeCapability(capabilityId, _input, context) {',
     `  if (capabilityId === ${JSON.stringify(capabilityId)}) {`,
     '    return {',
     `      packageId: ${JSON.stringify(spec.id)},`,
@@ -720,30 +769,13 @@ function starterCapabilityService(spec) {
 }
 
 function injectPackagedWebRuntime(appRoot, spec) {
+  writeJson(join(appRoot, 'src', 'workbench.json'), {
+    title: spec.displayName,
+    description: spec.description ?? spec.intent,
+  })
   const runtimeRoot = join(toolRoot, 'hosted-runtime')
   const serverSource = join(appRoot, 'src', 'server')
   const agentSource = join(appRoot, 'src', 'agent')
-  const viteConfigPath = join(appRoot, 'vite.config.ts')
-  const viteConfigMarker = 'export default defineConfig({\n  resolve: {'
-  const viteConfig = readFileSync(viteConfigPath, 'utf8')
-  if (!viteConfig.includes(viteConfigMarker)) {
-    throw new Error(`cannot configure hosted server bundling in ${viteConfigPath}`)
-  }
-  writeText(
-    viteConfigPath,
-    viteConfig.replace(
-      viteConfigMarker,
-      [
-        'export default defineConfig({',
-        '  ssr: {',
-        '    // The OSS artifact starts without the source monorepo node_modules.',
-        '    noExternal: true,',
-        '    external: ["better-sqlite3", "ffmpeg-static", "ffprobe-static"],',
-        '  },',
-        '  resolve: {',
-      ].join('\n'),
-    ),
-  )
   mkdirSync(serverSource, { recursive: true })
   mkdirSync(agentSource, { recursive: true })
   cpSync(join(runtimeRoot, 'create-hosted-runtime.mjs'), join(serverSource, 'hosted-runtime.mjs'))
@@ -779,15 +811,13 @@ async function scaffoldWeb(workspaceRoot, spec, quiet) {
     return error instanceof Error ? error : new Error(String(error))
   }
   const args = [
-    '-y',
-    `@cogito.ai/cli@${lock.agentdockCliVersion}`,
     'init',
     '--name',
     'web',
     '--display-name',
     spec.displayName,
     '--template',
-    'web-tanstackstart',
+    spec.webTemplate ?? 'web-tanstackstart',
     '--dir',
     'apps/web',
     '--mode',
@@ -796,20 +826,39 @@ async function scaffoldWeb(workspaceRoot, spec, quiet) {
     'pnpm',
     '--json',
   ]
-  const result = spawnSync('npx', args, {
-    cwd: workspaceRoot,
-    stdio: quiet ? 'ignore' : 'pipe',
-    encoding: quiet ? undefined : 'utf8',
-  })
+  const cliEntry = process.env.AGENTDOCK_RUNNING_CLI
+  const adapter = process.env.AGENTDOCK_WEB_SCAFFOLD
+  const command = adapter || (cliEntry ? process.execPath : 'npx')
+  const prefix = cliEntry ? [cliEntry] : ['-y', `@cogito.ai/cli@${lock.agentdockCliVersion}`]
+  const result = spawnSync(
+    command,
+    adapter ? ['--dir', appRoot, '--id', spec.id] : [...prefix, ...args],
+    {
+      cwd: workspaceRoot,
+      stdio: quiet ? 'ignore' : 'pipe',
+      encoding: quiet ? undefined : 'utf8',
+    },
+  )
   if (result.error || result.status !== 0) {
     return new Error(`agentdock web scaffold exited with ${result.status ?? result.error?.message}`)
   }
   try {
     const generatedPackage = readJson(join(appRoot, 'package.json'))
-    if (generatedPackage.name !== 'web') {
-      return new Error('agentdock web scaffold did not create the "web" workspace member')
+    for (const entry of ['dev', 'build', 'check']) {
+      if (!generatedPackage.scripts?.[entry])
+        return new Error(`Web scaffold is missing the ${entry} script`)
     }
-    injectPackagedWebRuntime(appRoot, spec)
+    if (!adapter && (spec.webTemplate ?? 'web-tanstackstart') === 'web-tanstackstart') {
+      injectPackagedWebRuntime(appRoot, spec)
+    }
+    writeText(
+      join(appRoot, 'PRODUCT.md'),
+      readFileSync(join(appRoot, '..', spec.id, 'PRODUCT.md'), 'utf8') +
+        '\nMaintain the primary scenario in `../' +
+        spec.id +
+        '/PRODUCT.md` and keep this Web brief aligned.\n',
+    )
+
     return null
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error))
@@ -821,9 +870,9 @@ function updateWorkspace(workspaceRoot, spec, standards) {
   const rootPackage = readJson(rootPackageFile)
   rootPackage.scripts ??= {}
   if (spec.hasWeb) {
-    rootPackage.scripts[`dev:${spec.id}`] = 'pnpm --filter web dev'
-    rootPackage.scripts.check = 'node tools/check-workspace.mjs && pnpm --filter web check'
-    rootPackage.scripts[`check:${spec.id}`] = 'pnpm --filter web check'
+    rootPackage.scripts[`dev:${spec.id}`] = 'pnpm --dir apps/web dev'
+    rootPackage.scripts.check = 'node tools/check-workspace.mjs && pnpm --dir apps/web check'
+    rootPackage.scripts[`check:${spec.id}`] = 'pnpm --dir apps/web check'
     rootPackage.scripts[`build:${spec.id}-package`] = `node tools/build-package.mjs ${spec.id}`
     rootPackage.scripts[`smoke:${spec.id}-package`] = `node tools/smoke-package.mjs ${spec.id}`
   } else {
@@ -850,6 +899,7 @@ function updateWorkspace(workspaceRoot, spec, standards) {
     owner: spec.owner,
     hasWeb: spec.hasWeb,
     standardsVersion: standards['domain-package-workspace'],
+    releaseStage: releaseStage(spec.version),
     artifactChannel: spec.artifactChannel,
     contextEntry: `apps/${spec.id}/AGENTS.md`,
     ...(spec.noWebException ? { noWebException: spec.noWebException } : {}),
@@ -872,7 +922,8 @@ async function main() {
     fail(`package path already exists: ${spec.id}`)
   }
 
-  for (const [relativePath, value] of Object.entries(packageFiles(spec))) {
+  const workspaceGuide = readFileSync(join(defaultWorkspaceRoot, 'AGENTS.md'), 'utf8')
+  for (const [relativePath, value] of Object.entries(packageFiles(spec, workspaceGuide))) {
     const target = join(packageRoot, relativePath)
     if (relativePath.endsWith('.json')) writeJson(target, value)
     else writeText(target, value)

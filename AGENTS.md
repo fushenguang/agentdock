@@ -2,6 +2,8 @@
 
 > For: Copilot CLI (`gh copilot`). Supplements `.github/copilot-instructions.md`.
 
+For domain-package CLI and template changes, follow the [creation and preview SOP](apps/docs/content/docs/zh/templates/domain-packages/creation-sop.mdx). Keep spec, brief and terminal inputs on the same validator and delivery path.
+
 ## Builder Workflow (Four-Gate Model)
 
 All platform changes follow the four-gate builder workflow that enforces human ownership of intent

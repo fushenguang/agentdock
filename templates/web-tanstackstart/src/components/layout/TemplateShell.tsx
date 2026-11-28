@@ -13,11 +13,7 @@
  *    16px section gap, ≥420px uses 20px/24px; the bottom reserves only the real height of the
  *    floating navigation.
  *
- * Height stays viewport-relative (`100dvh`, not a container query) because each host gives this Web
- * its own viewport, so `100dvh` is the usable height of that host.
- * Two numbers follow from that and must move together: the `4.5rem` reserved below for the floating
- * navigation, and `PageContainer`'s `isFullHeight` cap `calc(100dvh - 5.75rem)` (this reservation plus
- * the larger block-start step). Start a comment in the other file before changing either.
+ * The document scrolls. Main reserves clearance for the fixed navigation.
  */
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
@@ -34,19 +30,13 @@ const styles = stylex.create({
   },
   main: {
     flex: 1,
-    /**
-     * Content column: lets a "does not scroll" page (a full-height table, a one-screen skeleton) fill
-     * `main`'s content box with `flex: 1; min-height: 0` — that box already excludes the padding below,
-     * including the space reserved for the floating bottom navigation.
-     */
     display: "flex",
     flexDirection: "column",
     width: "100%",
     paddingInline: "0.75rem",
     paddingBlockStart: "0.75rem",
     // Bottom navigation ≈44px + safe area + gap: reserve that much rather than a fixed 6rem.
-    // Coupled with PageContainer's isFullHeight cap — see the doc comment above before changing it.
-    paddingBlockEnd: "4.5rem",
+    paddingBlockEnd: "calc(4.5rem + env(safe-area-inset-bottom))",
     "@container (min-width: 420px)": {
       paddingInline: "1.25rem",
       paddingBlockStart: "1.25rem",

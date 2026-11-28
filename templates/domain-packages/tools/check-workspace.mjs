@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { previewPrefix, releaseStage } from './release-stage.mjs'
 import { fileURLToPath } from 'node:url'
 
 function parseArgs(argv) {
@@ -84,6 +85,17 @@ for (const entry of catalog.packages) {
     const surface = readJson(join(packageRoot, 'agent', 'surface.json'))
     if (packageJson.version !== entry.packageVersion)
       error(`${entry.id}: catalog/package version mismatch`)
+    if (entry.releaseStage !== undefined) {
+      const expected = releaseStage(packageJson.version)
+      if (entry.releaseStage !== expected) error(`${entry.id}: expected releaseStage ${expected}`)
+      const labeled =
+        typeof packageJson.description === 'string' &&
+        packageJson.description.startsWith(previewPrefix)
+      if (labeled !== (expected === 'preview'))
+        error(
+          `${entry.id}: ${expected === 'preview' ? 'add' : 'remove'} the Preview prefix in the package description`,
+        )
+    }
     if (contract.id !== entry.id) error(`${entry.id}: catalog/contract id mismatch`)
     if (contract.hasWeb !== entry.hasWeb) error(`${entry.id}: catalog/contract hasWeb mismatch`)
     if (contract.constraints?.specVersion !== '>=2.0.0 <3.0.0')

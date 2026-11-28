@@ -5,6 +5,10 @@ Ask in small batches and wait for the owner. The output belongs in `PRODUCT.md` 
 
 ## Questions
 
+### Primary scenario
+
+Record one person, the opening moment, the input in hand, output within five minutes, today's alternative and deliberately excluded users or work. Ask which concrete moment fails without this feature. “Make knowledge trustworthy and reviewable” leaves the task undefined. “An operator receives an API response and needs the total of failed orders before replying to support; today they paste the JSON into chat and ask a colleague to run it” identifies a task.
+
 ### Audience and posture
 
 - Who uses this package Web?
@@ -38,7 +42,7 @@ Ask in small batches and wait for the owner. The output belongs in `PRODUCT.md` 
 ### Style system
 
 - Typography scale and heading hierarchy.
-- Color roles and the single accent source.
+- In hosted mode the App supplies theme and mode. Confirm the three semantic mappings and the standalone fallback. The owner selects density, typography, hierarchy and page behavior.
 - Spacing and radius rhythm.
 - Focus, hover, press, loading, saving, error, and motion behavior.
 - Host appearance constraints and light/dark expectations.

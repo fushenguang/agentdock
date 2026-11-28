@@ -21,8 +21,16 @@
       "additionalProperties": false,
       "required": ["zh", "en"],
       "properties": {
-        "zh": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "en": { "type": "string", "minLength": 1, "maxLength": 80 }
+        "zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
       }
     },
     "description": {
@@ -57,6 +65,20 @@
       "type": "boolean",
       "default": true
     },
+    "referenceProjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "referenceMaterials": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "artifactChannel": {
       "enum": ["pending", "oss", "github-release", "private-registry"]
     },
@@ -75,6 +97,48 @@
           "minLength": 1
         }
       }
+    },
+    "primaryScenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["person", "moment", "input", "output", "alternative", "boundary"],
+      "properties": {
+        "person": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "moment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "input": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "alternative": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "boundary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "webTemplate": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Registered AgentDock workspace-capable Web template ID. Defaults to web-tanstackstart."
     }
   }
 }

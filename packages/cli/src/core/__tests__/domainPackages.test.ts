@@ -4,6 +4,7 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runAgentAdapter } from '../../adapters/agent.js'
 import { provisionDomainPackage } from '../provisionDomainPackage.js'
+import { VERSION } from '../../version.js'
 import { createDomainPackage } from '../domainPackages.js'
 
 let targetDir: string
@@ -39,7 +40,7 @@ function installMockNpx(): void {
     file,
     [
       '#!/bin/sh',
-      'if ! printf "%s\\n" "$*" | grep -q -- "@cogito.ai/cli@0.32.7"; then',
+      `if ! printf "%s\\n" "$*" | grep -Fq -- "@cogito.ai/cli@${VERSION}"; then`,
       '  echo "expected pinned AgentDock CLI" >&2',
       '  exit 2',
       'fi',
@@ -96,6 +97,28 @@ describe('domain-packages init onboarding', () => {
       })
       expect(existsSync(targetDir)).toBe(false)
     }
+  })
+
+  it('plans a brief against the selected enterprise without touching disk', async () => {
+    const options = {
+      brief: 'Help people dictate a memoir and return later to revise a chapter.',
+      namespace: 'enterprise:writing',
+      dir: targetDir,
+      'dry-run': true,
+    }
+    const result = await provisionDomainPackage(options)
+    expect(result).toMatchObject({
+      ok: true,
+      status: 'planned',
+      packageId: expect.stringMatching(/^domain-[a-f0-9]{12}$/),
+      destination: expect.stringContaining('git@gitee.com:writing/dp-'),
+    })
+    expect(await provisionDomainPackage(options)).toEqual(result)
+    expect(await provisionDomainPackage({ ...options, spec: 'both.json' })).toMatchObject({
+      ok: false,
+      phase: 'input',
+    })
+    expect(existsSync(targetDir)).toBe(false)
   })
 
   it('creates the first package non-interactively from explicit fields', async () => {

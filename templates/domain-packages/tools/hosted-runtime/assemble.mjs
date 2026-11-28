@@ -204,6 +204,6 @@ export async function buildCapabilityService({
   assertDirectory(builtEntry, "built capability service");
   const target = join(outputRoot, "server", "assets", "capability-service.mjs");
   mkdirSync(dirname(target), { recursive: true });
-  cpSync(builtEntry, target);
+  cpSync(temporaryOutput, join(outputRoot, "server"), { recursive: true });
   return target;
 }

@@ -12,8 +12,7 @@ import type { ReactNode } from "react";
  * the page's own controls are visible. The icon is a size smaller than the text and both are
  * vertically centred (`lineHeight: 1` removes the line box's asymmetric leading).
  *
- * The bar never scrolls: `PageShell` puts it and the content in one column and only the content
- * container scrolls, so the way back is always reachable.
+ * The bar and the page content scroll together in the document.
  */
 const styles = stylex.create({
   bar: {

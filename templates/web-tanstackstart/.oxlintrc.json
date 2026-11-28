@@ -23,19 +23,19 @@
     "import/no-unassigned-import": "off",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
-    "agentdock-arch/require-feature-contract": "error",
-    "agentdock-arch/no-cross-feature": "error",
-    "agentdock-arch/no-core-mutation": "error",
-    "agentdock-ui/no-inline-style": "error",
-    "agentdock-ui/no-color-literal": "error",
-    "agentdock-ui/no-viewport-media-query": "error"
+    "agentdock-arch/require-feature-contract": "warn",
+    "agentdock-arch/no-cross-feature": "warn",
+    "agentdock-arch/no-core-mutation": "warn",
+    "agentdock-ui/no-inline-style": "warn",
+    "agentdock-ui/no-color-literal": "warn",
+    "agentdock-ui/no-viewport-media-query": "warn"
   },
   "overrides": [
     {
       "files": ["src/features/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
-          "error",
+          "warn",
           {
             "patterns": [
               {

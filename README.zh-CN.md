@@ -78,7 +78,7 @@ pnpm --filter docs dev
 | 命令                                        | 用途                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `init`                                      | 交互式创建项目，也可以在 CI 中传入 `--name`、`--template` 和 `--json`。                            |
-| `create-domain-package`                     | 从本地或 HTTPS JSON spec 创建独立的 `dp-<id>` 产品仓，执行检查，可选交付到 Gitee。                 |
+| `create-domain-package`                     | 从文字说明、交互终端或本地/HTTPS JSON spec 创建独立的 `dp-<id>` 产品仓，执行检查，可选交付到 Gitee。                 |
 | `auth login`、`auth status`、`auth logout`  | 管理托管技能索引所用的本地登录状态。可以用 `--provider` 选择已配置的提供方。                       |
 | `skill validate <dir>`                      | 校验包含 `SKILL.md` 的目录。                                                                       |
 | `skill publish <dir> --registry <checkout>` | 写入本地技能目录清单。`--json` 结果中的 `indexed` 表示托管索引是否成功。                           |
@@ -96,6 +96,15 @@ npx @cogito.ai/cli@latest init --name studio --display-name '设计工作室' --
 
 ### 创建并验证领域包
 
+直接运行命令进入交互向导；Agent 也可提交一段文字。文字模式通过 AGENTDOCK_GITEE_NAMESPACE 指定 Gitee 企业。spec 的可选字段 referenceProjects 和 referenceMaterials 分别接受参考项目和文章或论文的字符串列表。
+
+```sh
+agentdock create-domain-package
+agentdock create-domain-package --brief "Help people dictate a memoir and return later to revise each chapter." --id voice-memoir --namespace enterprise:my-team --json
+```
+
+[Domain package SOP](./apps/docs/content/docs/zh/templates/domain-packages/creation-sop.mdx)
+
 将以下内容保存为 `package-spec.json`。默认生成 Web 工作台。无 Web 包需要设置 `hasWeb: false` 并填写 `noWebException.reason` 和 `noWebException.approvedBy`。双语名称、简介、版本等字段见 [spec schema](./templates/domain-packages/schemas/package-spec.schema.json)。
 
 ```json
@@ -104,6 +113,8 @@ npx @cogito.ai/cli@latest init --name studio --display-name '设计工作室' --
   "displayName": "Design Studio",
   "intent": "Create and export a design from a workspace conversation.",
   "owner": "@design",
+  "referenceProjects": ["Design editor prototype"],
+  "referenceMaterials": ["Design interview notes"],
   "lifecycle": "active",
   "repositoryClass": "product"
 }

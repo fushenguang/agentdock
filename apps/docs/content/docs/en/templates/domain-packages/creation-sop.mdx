@@ -1,0 +1,49 @@
+---
+title: From a four-sentence brief to public preview
+description: Create an independent domain package, deliver its source to Gitee, collect user feedback and define the stable release.
+---
+
+## Describe the idea in four sentences
+
+1. **What service do we want to offer?** Help people turn a typed or spoken story into a novel or memoir they can keep, share or publish.
+2. **Who might use it?** Writers with a story in mind and retired people who want to record memories for themselves or their families.
+3. **How would they use it?** A retired teacher narrates a memory, corrects the transcript in the workbench, asks the App Agent to organize it into a chapter and saves it for next time.
+4. **What do we most want to learn?** After seeing a first chapter, will that person come back to tell a second story?
+
+Record the primary scenario in the first section of the package’s `PRODUCT.md`. Describe the person, opening moment, input, output within five minutes, current workaround and excluded use. The teacher might open the package while sorting old photos, get an editable first chapter from one recording and otherwise ask a relative to transcribe it. Print layout falls outside the first preview. Before scheduling a feature, identify the moment when that person would be stuck without it.
+
+Supply the optional `primaryScenario` object with `person`, `moment`, `input`, `output`, `alternative` and `boundary` to populate the product and Web briefs and the contract scope. Older specs can still create a package. Confirm missing details before deciding features. Preserve existing user work when migrating from the legacy domain-packages repository.
+
+## Create and deliver the source
+
+Prepare Git identity, Node and pnpm. For remote delivery, configure Gitee SSH access, a `GITEE_TOKEN` with enterprise repository creation permission and the appropriate enterprise namespace.
+
+```sh
+agentdock create-domain-package
+agentdock create-domain-package --brief 'Help people dictate memories, edit and save a chapter, and see whether they return to tell another story.' --id voice-memoir --display-name "Spoken memoir" --owner writing-team --json
+agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
+```
+
+The terminal wizard, text brief and JSON spec use the same validation and delivery path. Use `--dry-run` to inspect the destination and checks. In brief mode the original text is retained. Omitted package IDs derive from the brief, names from its opening and the owner defaults to `@product-team`. A spec can include string arrays `referenceProjects` and `referenceMaterials` for comparison projects and article or paper titles, links or DOIs.
+
+The CLI creates a local product repository, installs dependencies, runs checks and tests, builds Web packages and commits to main. With a Gitee destination it creates an empty remote, pushes the commit and verifies remote main. Record `repo.cloneUrl` and `initialCommitSha`. Retry with the same directory, input and destination. For local-only spec creation, omit the remote options and leave `AGENTDOCK_GITEE_NAMESPACE` unset.
+
+New packages receive the team’s `AGENTS.md` at the workspace root and in the package, alongside package-specific verification commands. The default Web includes a home page and appearance and language settings. Hosted appearance follows the App.
+
+## Release and iterate
+
+| Version | What the team does | What to verify |
+| --- | --- | --- |
+| 0.1.0 Preview | Put one usable task in front of users through the regular distribution channel. Show the preview label, what to try and where to leave feedback. | Install the distributed artifact, complete the task and locate feedback from that version. |
+| Later 0.x previews | Record the question in PRODUCT.md, select the next change in roadmap.yaml and retain the original feedback and package version. | Identify the feedback that changed a decision and the question the next preview will test. |
+| 1.0.0 stable | Confirm the core business and direction. Document the stable task, upgrade behavior for existing work and capability contracts. | Exercise real tasks and older user work. Record owner approval of the stable commitments. |
+
+For 0.x, `catalog.json` records `releaseStage: preview`. The package description carries the bilingual preview prefix into the distribution catalog and App install card. At 1.0.0 set the stage to `stable`, remove the prefix and run `pnpm check`.
+
+After source delivery, build the installable artifact. Run `pnpm build:<id>-package` in the product repository for a Web package. From TheFoolAI, preview the distribution manifest and ZIP:
+
+```sh
+pnpm publish:domain-package -- --dir /path/to/dp-voice-memoir/apps/voice-memoir --id voice-memoir --dry-run
+```
+
+Check the version and description in `index.upsert-preview.json` and the ZIP checksum against `latest.yml`. The dry run stays local. After public release, verify the label, task and feedback entry from the actual App installation. Track source commit, artifact version, installation and task results separately.
