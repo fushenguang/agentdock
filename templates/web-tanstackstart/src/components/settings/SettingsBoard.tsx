@@ -5,8 +5,9 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { AppearanceSwitcher } from "@/components/appearance";
 import { LocaleSwitcher } from "@/components/locale";
-import { useCurrentLocale } from "@/i18n";
-import { PageShell } from "@/components/layout";
+import { Heading } from "@astryxdesign/core/Heading";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { PageContainer } from "@/components/layout";
 
 const styles = stylex.create({
   row: {
@@ -58,23 +59,23 @@ function SettingsRow({ title, description, control }: SettingsRowProps) {
 
 export function SettingsBoard() {
   const t = useTranslator();
-  const locale = useCurrentLocale();
   return (
-    <PageShell
-      title={t("agentdock.nav.settings")}
-      backHref={`/${locale}`}
-      backLabel={t("agentdock.notFound.backHome")}
-    >
-      <SettingsRow
-        title={t("agentdock.settings.appearance.title")}
-        description={t("agentdock.settings.appearance.description")}
-        control={<AppearanceSwitcher />}
-      />
-      <SettingsRow
-        title={t("agentdock.settings.language.title")}
-        description={t("agentdock.settings.language.description")}
-        control={<LocaleSwitcher />}
-      />
-    </PageShell>
+    <PageContainer>
+      <VisuallyHidden>
+        <Heading level={1}>{t("agentdock.nav.settings")}</Heading>
+      </VisuallyHidden>
+      <Stack data-page-body gap={3}>
+        <SettingsRow
+          title={t("agentdock.settings.appearance.title")}
+          description={t("agentdock.settings.appearance.description")}
+          control={<AppearanceSwitcher />}
+        />
+        <SettingsRow
+          title={t("agentdock.settings.language.title")}
+          description={t("agentdock.settings.language.description")}
+          control={<LocaleSwitcher />}
+        />
+      </Stack>
+    </PageContainer>
   );
 }

@@ -1,4 +1,7 @@
-// Bun inlines the JSON at build time, so this always reflects the published package version.
-import pkg from '../package.json' with { type: 'json' }
+import { readFileSync } from 'node:fs'
 
-export const VERSION: string = pkg.version
+// Changesets can version the package after building dist/index.js.
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  version: string
+}
+export const VERSION = manifest.version
