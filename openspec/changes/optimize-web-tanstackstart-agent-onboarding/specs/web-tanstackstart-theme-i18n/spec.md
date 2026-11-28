@@ -6,7 +6,7 @@ Provide first-class, extensible appearance and localization foundations so gener
 
 ### Requirement: Multi-theme application shell
 
-The template MUST expose a typed theme registry using prebuilt Astryx themes and render the application through the active theme. It MUST support Neutral, Butter, Matcha, and Stone themes plus system, light, and dark color modes.
+The template MUST expose a typed theme registry using prebuilt Astryx themes and render the application through the active theme. It MUST in standalone mode support Neutral, Butter, Matcha, and Stone themes plus system, light, and dark color modes.
 
 #### Scenario: User changes the theme
 
@@ -68,3 +68,10 @@ The template's `LLM.md`, `DESIGN.md`, agent entrypoints, and project documentati
 
 - **WHEN** an agent adds a page or component
 - **THEN** the project guidance directs it to use `useTranslator()`, update every catalog, preserve the `/$locale` route boundary, and use Astryx tokens rather than theme-specific styles
+
+### Requirement: Hosted appearance authority
+The hosted Web SHALL render the App's semantic theme and mode on the first request and on live appearance events. Local preferences apply to standalone and development use.
+
+#### Scenario: App changes appearance
+- **WHEN** the App switches to eye-care or dark mode
+- **THEN** the visible package follows the new mapping and the settings control indicates App ownership

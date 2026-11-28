@@ -28,13 +28,13 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` automatically applies pending SQLite migrations before Vite starts. The production `pnpm start` command does not run migrations implicitly; apply them explicitly during deployment.
+The starter pages run without a database. If a feature uses SQLite, run `pnpm dev:prepare` before developing against its tables and apply migrations explicitly during deployment.
 
 Open `http://localhost:3000`. The root route redirects to the default Chinese application at `http://localhost:3000/zh-CN`.
 
 ## Themes And Languages
 
-The shell includes appearance and language switchers.
+The settings page follows the App appearance during hosted startup and live updates. In standalone mode the appearance and language controls are available locally.
 
 - Astryx themes: Neutral, Butter, Matcha, Stone
 - Color modes: system, light, dark
@@ -51,7 +51,7 @@ brief exists.
 ## Commands
 
 ```bash
-pnpm dev                 # Apply SQLite migrations, then start the development server
+pnpm dev                 # Start the development server
 pnpm dev:prepare         # Apply migrations for the selected development data provider
 pnpm build               # Generate routes and build client + server bundles
 pnpm start               # Run the production Node server
@@ -60,7 +60,9 @@ pnpm check-types         # Generate routes, then run TypeScript 7
 pnpm lint                # Type-aware Oxlint + architecture rules
 pnpm format:check        # Oxfmt verification
 pnpm test                # Vitest
-pnpm check               # Full local gate
+pnpm check               # Source checks, tests and production build
+pnpm check:astryx        # Optional stack-specific design checks
+pnpm check:browser       # With Web running, verify home SSR and viewport scrolling in Chrome
 ```
 
 Database commands:

@@ -12,6 +12,10 @@ description: 独立领域包的创建、Gitee 交付、用户反馈与稳定版�
 
 把尚未验证的判断写成假设。第一版可以先支持一个小任务。需要迁移旧包时，保留已有作品和升级路径。旧 domain-packages 仓库仅供迁移参考。
 
+四句构想通过后，把主场景放在包内 `PRODUCT.md` 的第一节。例如，一位退休教师在整理旧照片时打开包，口述第一次上课的经历，五分钟内得到一段可以校对并保存的自传草稿。他现在用手机录音再请家人誊写。首版专注个人回忆录，不处理出版社排版。评审每个功能时都问一次“缺了它，谁会在哪个时刻卡住？”
+
+可以在 spec 中用可选对象 `primaryScenario` 填写 `person`、`moment`、`input`、`output`、`alternative` 和 `boundary`。生成器将已知场景写入产品简报、Web 简报和能力契约。旧 spec 仍可创建，定功能前由负责人补齐场景。
+
 ## 创建并交付源码仓
 
 本机准备 Git 身份、Node、pnpm、Gitee SSH 身份和有企业建仓权限的 GITEE_TOKEN。为实际企业设置 AGENTDOCK_GITEE_NAMESPACE，值形如 enterprise:my-team。三种入口都使用同一套 spec 校验、生成器和交付流程。

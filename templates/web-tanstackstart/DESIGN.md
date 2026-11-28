@@ -5,7 +5,9 @@ approvedAt: # YYYY-MM-DD
 archetype: # a row id from `astryx docs dock-style-archetypes`
 theme:
   base: # an Astryx theme id
-  brandColor: # for example oklch(0.62 0.12 160)
+  brandColor: # optional standalone accent
+  hostedMapping: { app-default: butter, app-eye-care: matcha, app-dark: neutral }
+  standaloneFallback: neutral
   modes: [light, dark]
 ---
 
@@ -54,7 +56,7 @@ polish of an existing surface. Astryx remains the implementation authority.
 
 ## Colors
 
-The brand color and where it is used; any status colors beyond the theme's.
+Record how the hosted Web follows the three App themes, how status colors communicate state, and any standalone accent.
 
 ## Typography
 
@@ -73,7 +75,7 @@ Desktop: navigation, content width.
 | List      | Homogeneous records                     | Search/filter when needed, rows or table, one create action   |
 | Workbench | A focused task with live state          | Top bar, current task surface, configuration in drawer        |
 | Form      | Creating or editing one object          | Fields in task order, inline validation, one primary submit   |
-| Settings  | Global preferences                      | Responsive preference rows for appearance and language                     |
+| Settings  | Global preferences                      | Responsive preference rows for appearance and language        |
 | Editor    | Canvas, timeline or long-lived document | Work surface visible, inspector/toolbar secondary             |
 
 Do not invent a page structure outside this table without an owner-approved decision. Similar jobs
@@ -123,10 +125,10 @@ List what stays out of the first screen and name its reveal surface:
 Every new page needs a complete row before `pnpm page:new` runs. The route is normalized to
 `/$locale/<path>`. If the product has no secondary or auxiliary content for a page, write why.
 
-| Route               | Core function                  | Primary action                | Above the fold                                     | Hidden by default                     | Archetype        |
-| ------------------- | ------------------------------ | ----------------------------- | -------------------------------------------------- | ------------------------------------- | ---------------- |
-| `/$locale/`         | Identify the workbench | Navigate to settings                 | Product name, available description and navigation            | Workspace detail and settings         | `dock-landing`   |
-| `/$locale/settings` | Change appearance or language  | Apply the selected preference | Current preference and its options                 | Unrelated account or product settings | `dock-settings`  |
+| Route               | Core function                 | Primary action                | Above the fold                                     | Hidden by default                     | Archetype       |
+| ------------------- | ----------------------------- | ----------------------------- | -------------------------------------------------- | ------------------------------------- | --------------- |
+| `/$locale/`         | Identify the workbench        | Navigate to settings          | Product name, available description and navigation | Workspace detail and settings         | `dock-landing`  |
+| `/$locale/settings` | Change appearance or language | Apply the selected preference | Current preference and its options                 | Unrelated account or product settings | `dock-settings` |
 
 ## Do and don't
 

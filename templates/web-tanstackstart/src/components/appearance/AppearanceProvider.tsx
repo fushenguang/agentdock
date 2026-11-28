@@ -2,6 +2,7 @@ import { Theme } from "@astryxdesign/core/theme";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   THEME_OPTIONS,
+  parseHostAppearance,
   type AppearanceMode,
   type AppearanceState,
   type ThemeName,
@@ -9,6 +10,7 @@ import {
 import { persistAppearance, readAppearanceCookie } from "./appearance-persistence";
 
 interface AppearanceContextValue extends AppearanceState {
+  readonly isHostControlled: boolean;
   readonly setThemeName: (theme: ThemeName) => void;
   readonly setMode: (mode: AppearanceMode) => void;
 }
@@ -24,22 +26,34 @@ export function AppearanceProvider({ initialAppearance, children }: AppearancePr
   const [appearance, setAppearance] = useState(initialAppearance);
 
   useEffect(() => {
+    const syncHostAppearance = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const nextAppearance = parseHostAppearance(event.detail);
+      if (nextAppearance) setAppearance(nextAppearance);
+    };
     const syncAppearance = () => {
+      if (appearance.source === "host") return;
       const nextAppearance = readAppearanceCookie();
       setAppearance((currentAppearance) =>
-        currentAppearance.themeName === nextAppearance.themeName &&
-        currentAppearance.mode === nextAppearance.mode
+        currentAppearance.source === "host" ||
+        (currentAppearance.themeName === nextAppearance.themeName &&
+          currentAppearance.mode === nextAppearance.mode)
           ? currentAppearance
           : nextAppearance,
       );
     };
 
+    window.addEventListener("thefoolai:appearance", syncHostAppearance);
     window.addEventListener("focus", syncAppearance);
-    return () => window.removeEventListener("focus", syncAppearance);
-  }, []);
+    return () => {
+      window.removeEventListener("thefoolai:appearance", syncHostAppearance);
+      window.removeEventListener("focus", syncAppearance);
+    };
+  }, [appearance.source]);
 
   const value = useMemo<AppearanceContextValue>(() => {
     const updateAppearance = (nextAppearance: AppearanceState) => {
+      if (appearance.source === "host") return;
       if (
         nextAppearance.themeName === appearance.themeName &&
         nextAppearance.mode === appearance.mode
@@ -53,6 +67,7 @@ export function AppearanceProvider({ initialAppearance, children }: AppearancePr
 
     return {
       ...appearance,
+      isHostControlled: appearance.source === "host",
       setThemeName: (themeName) => updateAppearance({ ...appearance, themeName }),
       setMode: (mode) => updateAppearance({ ...appearance, mode }),
     };

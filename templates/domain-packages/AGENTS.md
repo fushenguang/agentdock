@@ -16,9 +16,8 @@ For an empty catalog, follow the create-domain-package skill once.
 
 ## Package work
 
-1. Before any package Web design or page work, use the `domain-package-web-design` skill and then
-   `astryx-web-design`. Establish the package audience, hierarchy, visual direction, and page grammar
-   before implementation.
+1. Begin with the primary scenario in package-local `PRODUCT.md` (and the Web brief if present). Identify the person, opening moment, input, five-minute output, current alternative and excluded use. Add this section to older briefs when missing. Ask “At what moment would this person be stuck without the feature?” before scheduling it. Review scenario → features → boundaries → design. Record the reviewed scenario first in `contract.json` scopeBoundary.in.
+   The default design skills are available for projects using the supplied UI stack. Other stacks can replace the Web implementation or vendor the hosted runtime while preserving package contracts and acceptance evidence.
 2. Before creating or structurally changing a page, resolve its core function and primary action from product decisions or ask the owner, then
    record the page brief in `apps/web/DESIGN.md`.
 3. Finish with `pnpm check` and the generated package-specific commands.

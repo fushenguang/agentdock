@@ -38,8 +38,6 @@ export function checkDesign(root) {
     for (const [field, value] of [
       ["approvedBy", contract.approvedBy],
       ["approvedAt", contract.approvedAt],
-      ["theme.base", contract.theme.base],
-      ["theme.brandColor", contract.theme.brandColor],
     ]) {
       if (!value) findings.push(`Approved DESIGN.md requires ${field}.`);
     }

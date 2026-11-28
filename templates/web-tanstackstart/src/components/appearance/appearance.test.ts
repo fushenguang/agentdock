@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseHostAppearance,
   DEFAULT_APPEARANCE,
   APPEARANCE_MODES,
   THEME_NAMES,
@@ -42,4 +43,20 @@ describe("appearance configuration", () => {
     expect(parseAppearanceCookie("matcha.dark.extra")).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearanceCookie(null)).toEqual(DEFAULT_APPEARANCE);
   });
+});
+
+it("maps the three App themes and rejects invalid host state", () => {
+  for (const [host, theme] of [
+    ["app-default", "butter"],
+    ["app-eye-care", "matcha"],
+    ["app-dark", "neutral"],
+  ]) {
+    expect(parseHostAppearance({ themeName: host, mode: "dark" })).toEqual({
+      themeName: theme,
+      mode: "dark",
+      source: "host",
+    });
+  }
+  expect(parseHostAppearance({ themeName: "toString", mode: "light" })).toBeNull();
+  expect(parseHostAppearance({ themeName: "app-dark", mode: "unknown" })).toBeNull();
 });

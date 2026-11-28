@@ -74,3 +74,13 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Check dev SSR and viewport scrolling
+        if: matrix.pnpm == '12.4.1'
+        run: |
+          pnpm dev > "$RUNNER_TEMP/web-dev.log" 2>&1 &
+          dev_pid=$!
+          trap 'kill "$dev_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-all-errors --retry-delay 1 --fail --location \
+            --output /dev/null http://127.0.0.1:3000/
+          CHROME_PATH="$(command -v google-chrome)" pnpm check:browser

@@ -1,9 +1,11 @@
 ---
 name: astryx-web-design
-description: Use before any UI work in a web-tanstackstart project or a domain package Web. If DESIGN.md is not approved, hold the design-direction discussion with the owner (brand, UI style, UX, color system) and stop until they decide; otherwise create pages only with pnpm page:new and accept them at phone and desktop sizes.
+description: Use before any UI work in a web-tanstackstart project or a domain package Web. If DESIGN.md is not approved, hold the design-direction discussion with the owner (UI style, UX and standalone branding or hosted App mappings) and stop until they decide; otherwise create pages only with pnpm page:new and accept them at phone and desktop sizes.
 ---
 
 # Astryx web design
+
+Hosted domain package Web follows App appearance at startup and on live changes. Map app-default, app-eye-care and app-dark to the corresponding theme in HOST_THEME_MAP. The standalone/dev fallback is a local preference.
 
 | Situation                                                              | Read                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------- |

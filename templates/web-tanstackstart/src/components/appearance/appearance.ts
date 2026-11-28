@@ -5,6 +5,16 @@ import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { stoneTheme } from "@astryxdesign/theme-stone/built";
 
 export const THEME_NAMES = ["neutral", "butter", "matcha", "stone"] as const;
+export const HOST_THEME_MAP = {
+  neutral: "neutral",
+  butter: "butter",
+  matcha: "matcha",
+  stone: "stone",
+  "steady-teal": "matcha",
+  "app-default": "butter",
+  "app-eye-care": "matcha",
+  "app-dark": "neutral",
+} as const satisfies Record<string, (typeof THEME_NAMES)[number]>;
 export const APPEARANCE_MODES = ["system", "light", "dark"] as const satisfies readonly ThemeMode[];
 
 export type ThemeName = (typeof THEME_NAMES)[number];
@@ -16,6 +26,7 @@ export const APPEARANCE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export interface AppearanceState {
   readonly themeName: ThemeName;
   readonly mode: AppearanceMode;
+  readonly source?: "host";
 }
 
 export const DEFAULT_APPEARANCE: AppearanceState = {
@@ -63,4 +74,13 @@ export function parseAppearanceCookie(value: string | null | undefined): Appeara
   }
 
   return parseAppearanceState(parts[0] ?? null, parts[1] ?? null);
+}
+
+export function parseHostAppearance(value: unknown): AppearanceState | null {
+  if (!value || typeof value !== "object" || !("themeName" in value) || !("mode" in value))
+    return null;
+  const { themeName, mode } = value;
+  const mapping = Object.entries(HOST_THEME_MAP).find(([name]) => name === themeName);
+  if (!mapping || (mode !== "light" && mode !== "dark")) return null;
+  return { themeName: mapping[1], mode, source: "host" };
 }

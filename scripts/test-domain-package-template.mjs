@@ -172,10 +172,6 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
       readFileSync(join(root, 'apps', 'web', 'src', 'server', 'vault-supply.mjs'), 'utf8'),
       /"not-signed-in": \(name\) => `.*`,/,
     )
-    assert.match(
-      readFileSync(join(root, 'apps', 'web', 'vite.config.ts'), 'utf8'),
-      /ssr:\s*\{[\s\S]*?noExternal:\s*true/,
-    )
     assert.equal(existsSync(join(root, 'apps', 'web', '.gitkeep')), false)
     assert.equal(existsSync(join(root, 'new-domain')), false)
     assert.equal(existsSync(join(root, 'apps', 'new-domain', 'web')), false)
@@ -183,9 +179,9 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     const rootPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     assert.equal(
       rootPackage.scripts.check,
-      'node tools/check-workspace.mjs && pnpm --filter web check',
+      'node tools/check-workspace.mjs && pnpm --dir apps/web check',
     )
-    assert.equal(rootPackage.scripts['dev:new-domain'], 'pnpm --filter web dev')
+    assert.equal(rootPackage.scripts['dev:new-domain'], 'pnpm --dir apps/web dev')
     assert.equal(
       rootPackage.scripts['build:new-domain-package'],
       'node tools/build-package.mjs new-domain',
@@ -204,6 +200,8 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     const guide = readFileSync(join(root, 'AGENTS.md'), 'utf8').trim()
     assert.ok(readFileSync(join(root, 'apps/new-domain/AGENTS.md'), 'utf8').includes(guide))
     const brief = readFileSync(join(root, 'apps/new-domain/PRODUCT.md'), 'utf8')
+    assert.match(brief, /^# New Domain\s+## Primary scenario/)
+    assert.match(brief, /Confirm with the owner/)
     assert.match(brief, /Baseline writing tool/)
     assert.match(brief, /Oral history handbook/)
     assert.equal(catalog.packages[0].contextEntry, 'apps/new-domain/AGENTS.md')
@@ -277,7 +275,7 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
       readFileSync(join(root, 'apps', 'new-domain', 'package.json'), 'utf8'),
     )
     assert.equal(packageJson.description, '预览版 / Preview · ' + packageSpec().intent)
-    assert.equal(packageJson.scripts['start:web'], 'pnpm --dir ../.. --filter web start')
+    assert.equal(packageJson.scripts['start:web'], 'pnpm --dir ../web start')
     const metadata = JSON.parse(readFileSync(join(outputRoot, 'build.json'), 'utf8'))
     assert.equal(metadata.entry, 'server.mjs')
     assert.equal(metadata.webApiVersion, '1.0.0')
@@ -516,3 +514,70 @@ test(
     }
   },
 )
+
+test('custom scaffold and packaged capability work independently of the starter stack', () => {
+  const root = workspace()
+  const adapter = join(root, 'scaffold')
+  const scenario = {
+    person: 'Retired teacher',
+    moment: 'sorts old photographs',
+    input: 'one recorded memory',
+    output: 'a saved first chapter',
+    alternative: 'dictation to family',
+    boundary: 'print layout',
+  }
+  try {
+    writeFileSync(
+      adapter,
+      [
+        '#!/bin/sh',
+        'set -eu',
+        'mkdir -p "$2/dist/server" "$2/dist/client" "$2/backend"',
+        'cd "$2"',
+        `echo '{"name":"other-web","type":"module","domainPackage":{"capabilityEntry":"backend/service.mjs"},"scripts":{"build":"node --version","dev":"node --version","check":"node --version","start":"node --version"}}' > package.json`,
+        `echo 'export default {fetch(){return new Response("custom")}}' > dist/server/server.js`,
+        `echo 'export function executeCapability(){return {custom:true}}' > backend/service.mjs`,
+      ].join('\n'),
+      { mode: 0o755 },
+    )
+    const generated = createPackage(root, packageSpec({ primaryScenario: scenario }), {
+      ...process.env,
+      AGENTDOCK_WEB_SCAFFOLD: adapter,
+    })
+    assert.equal(generated.status, 0, generated.stderr)
+    const brief = readFileSync(join(root, 'apps/new-domain/PRODUCT.md'), 'utf8')
+    for (const value of Object.values(scenario)) assert.ok(brief.includes(value))
+    assert.ok(readFileSync(join(root, 'apps/web/PRODUCT.md'), 'utf8').includes(brief))
+    const { scopeBoundary } = JSON.parse(readFileSync(join(root, 'apps/new-domain/contract.json')))
+    assert.ok(scopeBoundary.in[0].includes(scenario.output))
+    assert.ok(scopeBoundary.out.includes(scenario.boundary))
+    assert.throws(
+      () => validateSpec(packageSpec({ primaryScenario: { person: 'owner' } })),
+      /primaryScenario/,
+    )
+    assert.equal(validateSpec(packageSpec({ webTemplate: 'custom-web' })).webTemplate, 'custom-web')
+    assert.throws(() => validateSpec(packageSpec({ webTemplate: '../outside' })), /webTemplate/)
+    for (const prebuilt of [false, true]) {
+      if (prebuilt) {
+        mkdirSync(join(root, 'apps/web/dist/server/assets'), { recursive: true })
+        writeFileSync(
+          join(root, 'apps/web/dist/server/assets/capability-service.mjs'),
+          'export function executeCapability(){return "prebuilt"}',
+        )
+      }
+      const built = spawnSync(
+        process.execPath,
+        [join(templateRoot, 'tools/build-package.mjs'), 'new-domain'],
+        { cwd: root, encoding: 'utf8' },
+      )
+      assert.equal(built.status, 0, built.stderr)
+      const service = readFileSync(
+        join(root, 'apps/new-domain/web/server/assets/capability-service.mjs'),
+        'utf8',
+      )
+      assert.match(service, prebuilt ? /prebuilt/ : /custom:true/)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

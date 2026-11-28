@@ -12,7 +12,7 @@ approvedAt: 2026-11-07
 archetype: quiet-tool
 theme:
   base: neutral
-  brandColor: oklch(0.62 0.12 260)
+  hostedMapping: { app-default: butter, app-eye-care: matcha, app-dark: neutral }
   modes: [light, dark]
 ---
 

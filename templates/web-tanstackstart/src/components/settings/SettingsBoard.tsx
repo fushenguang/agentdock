@@ -1,4 +1,3 @@
-import { Heading } from "@astryxdesign/core/Heading";
 import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { useTranslator } from "@astryxdesign/core/i18n";
@@ -6,7 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { AppearanceSwitcher } from "@/components/appearance";
 import { LocaleSwitcher } from "@/components/locale";
-import { PageContainer } from "@/components/layout";
+import { useCurrentLocale } from "@/i18n";
+import { PageShell } from "@/components/layout";
 
 const styles = stylex.create({
   row: {
@@ -58,9 +58,13 @@ function SettingsRow({ title, description, control }: SettingsRowProps) {
 
 export function SettingsBoard() {
   const t = useTranslator();
+  const locale = useCurrentLocale();
   return (
-    <PageContainer>
-      <Heading level={1}>{t("agentdock.nav.settings")}</Heading>
+    <PageShell
+      title={t("agentdock.nav.settings")}
+      backHref={`/${locale}`}
+      backLabel={t("agentdock.notFound.backHome")}
+    >
       <SettingsRow
         title={t("agentdock.settings.appearance.title")}
         description={t("agentdock.settings.appearance.description")}
@@ -71,6 +75,6 @@ export function SettingsBoard() {
         description={t("agentdock.settings.language.description")}
         control={<LocaleSwitcher />}
       />
-    </PageContainer>
+    </PageShell>
   );
 }

@@ -12,6 +12,8 @@ grammar from route to route.
 Design intent must exist before implementation. Validation after generation can catch a regression;
 it cannot decide what the page is for.
 
+Hosted domain package Web follows App appearance at startup and on live changes. Map app-default, app-eye-care and app-dark to the corresponding theme in HOST_THEME_MAP. The standalone/dev fallback is a local preference.
+
 ## Read first
 
 1. Read the package `PRODUCT.md`, `DESIGN.md`, root and Web `AGENTS.md`, and `LLM.md`.
