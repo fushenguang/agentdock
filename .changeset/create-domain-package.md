@@ -1,5 +1,4 @@
 ---
-'@cogito.ai/cli': minor
 '@cogito.ai/astryx-web': patch
 ---
 

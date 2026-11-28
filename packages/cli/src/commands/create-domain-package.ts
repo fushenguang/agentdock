@@ -9,12 +9,19 @@ export const createDomainPackageCommand = defineCommand({
   args: {
     spec: { type: 'string', description: 'Path or HTTPS URL to package-spec.json' },
     brief: { type: 'string', description: 'Product brief (20–500 characters)' },
-    id: { type: 'string', description: 'Package id for brief or interactive mode' },
-    'display-name': { type: 'string', description: 'Package name for brief or interactive mode' },
-    owner: { type: 'string', description: 'Owner for brief or interactive mode' },
+    id: { type: 'string', description: 'Product ID, e.g. novelist (repository: dp-novelist)' },
+    'display-name': {
+      type: 'string',
+      description: 'User-facing name shown in the App, e.g. 小说与自传',
+    },
+    owner: { type: 'string', description: 'Person or team maintaining the package, e.g. official' },
     dir: { type: 'string', description: 'Target directory (default: dp-<id>)' },
     provider: { type: 'string', description: 'Git service (gitee)' },
-    namespace: { type: 'string', description: 'Gitee enterprise namespace, enterprise:<path>' },
+    namespace: {
+      type: 'string',
+      description:
+        'Gitee enterprise path, e.g. my-team or enterprise:my-team (omit the repository name)',
+    },
     visibility: { type: 'string', description: 'private (default) or internal' },
     'dry-run': {
       type: 'boolean',

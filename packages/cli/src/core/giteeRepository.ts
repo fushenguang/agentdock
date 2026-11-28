@@ -1,11 +1,25 @@
+/** The API and SSH remote both need the enterprise's path, not a repository path. */
+export function giteeEnterprise(namespace?: string): string {
+  const value = namespace?.trim() ?? ''
+  const enterprise = /^(?:enterprise:)?([a-zA-Z0-9][a-zA-Z0-9_-]*)$/.exec(value)?.[1]
+  if (enterprise) return enterprise
+  const repoOwner = /^(?:enterprise:)?([a-zA-Z0-9][a-zA-Z0-9_-]*)\/[a-zA-Z0-9_.-]+$/.exec(
+    value,
+  )?.[1]
+  const example = repoOwner ?? 'my-team'
+  throw new Error(
+    `请填写 Gitee 企业路径，例如 ${example} 或 enterprise:${example}。仓库名由包 ID 生成。` +
+      (repoOwner ? ` 如果 ${repoOwner} 是目标企业，请输入 ${repoOwner}。` : ''),
+  )
+}
+
 export function giteeTarget(
   options: { provider?: string; namespace?: string; visibility?: string },
   name: string,
 ) {
   if (!options.provider && !options.namespace && !options.visibility) return undefined
   if (options.provider !== 'gitee') throw new Error('Git delivery requires --provider gitee')
-  const enterprise = /^enterprise:([a-zA-Z0-9][a-zA-Z0-9_-]*)$/.exec(options.namespace ?? '')?.[1]
-  if (!enterprise) throw new Error('Gitee requires --namespace enterprise:<path>')
+  const enterprise = giteeEnterprise(options.namespace)
   const visibility = options.visibility ?? 'private'
   if (visibility !== 'private' && visibility !== 'internal') {
     throw new Error('Gitee visibility must be private or internal')

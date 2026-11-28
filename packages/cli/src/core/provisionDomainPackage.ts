@@ -91,9 +91,9 @@ export async function provisionDomainPackage(
     const input = await resolveDomainPackageInput(options)
     const spec = await readSpec(input.source, input.inline)
     const name = `dp-${spec.id}`
-    localPath = resolve(options.dir ?? name)
     const specSha256 = createHash('sha256').update(spec.text).digest('hex')
     const target = giteeTarget(input.target, name)
+    localPath = resolve(options.dir ?? name)
     const destination = target ? `${target.url}#${target.visibility}` : null
     const stateFile = join(localPath, '.git', 'agentdock-domain-package.json')
     const state: CreationState | undefined = existsSync(stateFile)
@@ -129,6 +129,11 @@ export async function provisionDomainPackage(
             ...(state?.commit ? [] : ['test']),
             ...(spec.hasWeb ? [`build:${spec.id}-package`] : []),
           ]
+    if (options.spec === undefined && options.brief === undefined && !options.json && target) {
+      process.stderr.write(
+        `\n包 ID：${spec.id}\n本地目录：${localPath}\nGitee 仓库：${target.url}（${target.visibility}）\n`,
+      )
+    }
     if (options['dry-run']) return { ...result, status: 'planned', destination, checks }
 
     // Never pass the Gitee API token to package scripts or Git.

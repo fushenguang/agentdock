@@ -31,6 +31,8 @@ agentdock create-domain-package --brief '帮想写自传的人口述往事、整
 agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
 ```
 
+交互示例：包 ID 填 `novelist`（输入 `dp-novelist` 也会识别前缀），显示名称可填「小说与自传」，维护者可填 `official`。如果目标 Gitee 企业的路径是 `waitcate`，企业路径填 `waitcate` 或 `enterprise:waitcate`，向导会显示目标仓库 `waitcate/dp-novelist`。输入已有仓库路径时，可以当场改正，前面的回答会保留。
+
 文本模式保留原文。省略身份时，包 ID 根据原文摘要生成，名称取开头，owner 默认 @product-team。交互向导可加 `--dry-run` 预演；文字或 spec 模式可加 `--dry-run --json` 查看包 ID、目录、远端及检查计划。参考项目放入 spec 的 referenceProjects 字符串数组，文章、论文的标题、链接或 DOI 放入 referenceMaterials。两项均可省略。
 
 命令在本地生成 dp-包ID，安装依赖、检查、测试，有 Web 时构建，然后提交 main。在指定企业创建空仓，将该提交推送并复核远端 main。记录结果里的 repo.cloneUrl 和 initialCommitSha。沿用已记录的目录、输入和目标可重试交付；遇到已有的不相关仓库应更换目标或核实归属。对于已有的仅本地 spec 流程，省略所有远端参数并保持 AGENTDOCK_GITEE_NAMESPACE 未设置即可。
