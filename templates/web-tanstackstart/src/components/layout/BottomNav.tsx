@@ -9,12 +9,12 @@
  *
  * `items` is the component's only variable surface — add a first-level destination by adding an entry
  * (and a message key) here. Links use the router's **typed** route patterns with `params`, and the
- * active state comes from `useMatchRoute`, so a route rename is a compile error.
+ * active state comes from the router link, so a route rename is a compile error.
  * First-level routes are landings, so their labels are the destination names, not page headings.
  */
 import { useTranslator } from "@astryxdesign/core/i18n";
 import * as stylex from "@stylexjs/stylex";
-import { Link, useMatchRoute } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useCurrentLocale } from "@/i18n";
 
 const styles = stylex.create({
@@ -62,7 +62,6 @@ interface NavItem {
 export function BottomNav() {
   const locale = useCurrentLocale();
   const t = useTranslator();
-  const matchRoute = useMatchRoute();
 
   const items: readonly NavItem[] = [
     { key: "agentdock.nav.overview", to: "/$locale", isExact: true },
@@ -71,22 +70,18 @@ export function BottomNav() {
 
   return (
     <nav {...stylex.props(styles.nav)} aria-label={t("agentdock.nav.label")}>
-      {items.map((item) => {
-        const active = Boolean(
-          matchRoute({ to: item.to, params: { locale }, fuzzy: !item.isExact }),
-        );
-        return (
-          <Link
-            key={item.key}
-            to={item.to}
-            params={{ locale }}
-            aria-current={active ? "page" : undefined}
-            {...stylex.props(styles.item, active && styles.itemActive)}
-          >
-            {t(item.key)}
-          </Link>
-        );
-      })}
+      {items.map((item) => (
+        <Link
+          key={item.key}
+          to={item.to}
+          params={{ locale }}
+          activeOptions={{ exact: item.isExact, includeSearch: false }}
+          activeProps={stylex.props(styles.item, styles.itemActive)}
+          inactiveProps={stylex.props(styles.item)}
+        >
+          {t(item.key)}
+        </Link>
+      ))}
     </nav>
   );
 }

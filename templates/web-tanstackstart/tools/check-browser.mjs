@@ -12,12 +12,36 @@ try {
   page.setDefaultTimeout(15_000);
   const home = await page.goto(new URL("/", url).href);
   assert.equal(home?.status(), 200, "home SSR response");
+  async function checkCurrentNav() {
+    const current = page.getByRole("navigation").locator('a[aria-current="page"]');
+    assert.equal(await current.count(), 1, "exactly one current navigation destination");
+    const href = await current.getAttribute("href");
+    assert.equal(new URL(href, page.url()).pathname, new URL(page.url()).pathname);
+  }
+  await checkCurrentNav();
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 720 });
     const response = await page.goto(url.href);
-    assert.equal(response?.status(), 200, "secondary page SSR response");
+    assert.equal(response?.status(), 200, "settings page SSR response");
     const body = page.locator("[data-page-body]");
     await body.waitFor();
+    if (/\/settings\/?$/.test(url.pathname)) {
+      const main = page.getByRole("main");
+      assert.equal(await main.getByRole("heading", { level: 1 }).count(), 1);
+      const homePath = url.pathname.replace(/\/settings\/?$/, "");
+      assert.equal(
+        await main
+          .locator("a")
+          .evaluateAll(
+            (links, path) => links.filter((link) => new URL(link.href).pathname === path).length,
+            homePath,
+          ),
+        0,
+        "top-level settings has no back-to-home link",
+      );
+      await checkCurrentNav();
+    }
+
     const result = await body.evaluate((container) => {
       const marker = document.createElement("div");
       marker.style.height = "150vh";

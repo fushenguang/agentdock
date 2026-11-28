@@ -64,6 +64,8 @@ Theme fonts kept or changed; scale adjustments.
 
 ## Layout and navigation
 
+Home and Settings are peer destinations in the bottom navigation. Settings opens directly to the preferences. Reserve the back bar for child pages.
+
 Phone: navigation, first screen, where the primary action sits.
 Desktop: navigation, content width.
 
