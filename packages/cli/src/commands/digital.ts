@@ -4,6 +4,7 @@ import { readCredentials, resolveProvider } from '../core/auth.js'
 
 const resources = {
   trends: 'creator/v1',
+  postiz: 'postiz/v1',
   editions: 'creator/editions',
   distribution: 'content-distribution/v2',
   accounts: 'platform-config/accounts',
@@ -60,9 +61,9 @@ export const digitalCommand = defineCommand({
       const url = new URL('/api/digital-platforms/' + resources[resource], origin.origin)
       url.search = new URLSearchParams(args.query).toString()
       const headers: Record<string, string> = { accept: 'application/json' }
-      // Only these three GET endpoints expose schemas without an account.
+      // Only these GET endpoints expose schemas without an account.
       const publicSchema =
-        !args.input && !url.search && ['trends', 'editions', 'distribution'].includes(resource)
+        !args.input && !url.search && ['trends', 'editions', 'distribution', 'postiz'].includes(resource)
       if (!publicSchema) {
         const login = readCredentials()
         const token =
