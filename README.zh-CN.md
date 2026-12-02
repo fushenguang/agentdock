@@ -282,3 +282,5 @@ agentdock digital history --query 'materialId=123'
 ```
 
 trends、editions、distribution 无输入时返回服务端 JSON Schema。重复投递时使用同一份带 requestId 的文件。HTTP 成功后逐项读取 results[].outcome，handoff_ready 表示可以下载材料并前往平台手动提交。
+
+在已连接 Postiz 的 TheFool 实例中，运行 `agentdock digital jobs`、`agentdock digital metrics` 读取海外排期及指标契约，运行同一命令并传入 `--input -` 以本人身份提交 JSON。
