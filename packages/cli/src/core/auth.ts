@@ -41,6 +41,8 @@ export interface AuthProvider {
 }
 
 export interface StoredCredentials {
+  /** Destination authorized during device login. Older credentials lack this field. */
+  webOrigin?: string
   provider: string
   /** Stable id. This — not the display name — is what attribution keys on. */
   userId: string
@@ -316,6 +318,7 @@ export async function pollForSession(options: PollOptions): Promise<LoginOutcome
         ok: true,
         credentials: {
           provider: provider.name,
+          webOrigin: new URL(provider.webUrl).origin,
           userId: result.user_id,
           accessToken: session.access_token,
           ...(displayName ? { displayName } : {}),

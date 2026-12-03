@@ -267,3 +267,20 @@ npx @cogito.ai/cli@latest skill validate <skill-dir>
 [MIT](./LICENSE) —— 详见文件。
 
 <!-- TODO: 首次公开发布前确认最终 license 选择 -->
+
+### 数字平台 JSON 工具
+
+使用 `agentdock auth login` 登录目标 TheFool Web。旧版登录资料需要重新登录一次以绑定服务地址。自动化可通过环境变量 AGENTDOCK_ACCESS_TOKEN 提供该服务的作者令牌。
+
+```sh
+agentdock digital trends
+echo '{"action":"discover","sources":["zhihu","nasa"]}' | agentdock digital trends --input -
+agentdock digital trends --input create-material.json
+agentdock digital editions --input save-edition.json
+agentdock digital distribution --input distribute.json
+agentdock digital history --query 'materialId=123'
+```
+
+trends、editions、distribution 无输入时返回服务端 JSON Schema。重复投递时使用同一份带 requestId 的文件。HTTP 成功后逐项读取 results[].outcome，handoff_ready 表示可以下载材料并前往平台手动提交。
+
+在已连接 Postiz 的 TheFool 实例中，运行 `agentdock digital jobs`、`agentdock digital metrics` 读取海外排期及指标契约，运行同一命令并传入 `--input -` 以本人身份提交 JSON。
