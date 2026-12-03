@@ -1,5 +1,15 @@
 # @cogito.ai/cli
 
+## 0.36.0
+
+### Minor Changes
+
+- 1ca1cd1: Add authenticated JSON access to TheFool creator and distribution tools with the digital command.
+
+### Patch Changes
+
+- 2ee1ab2: Remove the back-to-home bar from top-level Web settings, mark only the current bottom navigation destination, and report the installed CLI version after release packaging.
+
 ## 0.35.1
 
 ### Patch Changes
