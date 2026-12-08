@@ -213,7 +213,8 @@ export async function provisionDomainPackage(
           creation.repoId,
           run,
           (id) => {
-            creation.repoId = id
+            if (id === undefined) delete creation.repoId
+            else creation.repoId = id
             save()
           },
         )
