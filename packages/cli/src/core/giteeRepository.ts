@@ -39,25 +39,29 @@ interface GiteeRepo {
   default_branch?: string
 }
 
+interface GiteeEnterprise {
+  path?: string
+}
+
 export async function deliverGiteeRepository(
   target: NonNullable<ReturnType<typeof giteeTarget>>,
   operationId: string,
   commit: string,
   knownId: number | undefined,
   run: (bin: string, args: string[], optional?: boolean) => string | undefined,
-  record: (repoId: number) => void,
+  record: (repoId: number | undefined) => void,
 ) {
   const token = process.env.GITEE_TOKEN?.trim()
   if (!token) throw new Error('GITEE_TOKEN is required for Gitee delivery')
-  const { enterprise, name, url, visibility } = target
+  const { name, visibility } = target
+  const requested = target.enterprise
   const marker = `Created by AgentDock (${operationId})`
-  const repoPath = `/repos/${enterprise}/${name}`
 
-  async function request(
+  async function request<T>(
     path: string,
     form?: Record<string, string>,
     method = form ? 'POST' : 'GET',
-  ) {
+  ): Promise<T | undefined> {
     const endpoint = new URL(`https://gitee.com/api/v5${path}`)
     if (!form) endpoint.searchParams.set('access_token', token!)
     const response = await fetch(endpoint, {
@@ -68,33 +72,70 @@ export async function deliverGiteeRepository(
     })
     if (response.status === 404 && !form) return undefined
     if (!response.ok) throw new Error(`Gitee ${method} returned HTTP ${response.status}`)
-    return (await response.json().catch(() => undefined)) as GiteeRepo | undefined
+    return (await response.json().catch(() => undefined)) as T | undefined
   }
 
-  function assertRepository(repo: GiteeRepo | undefined) {
+  async function removeRepository() {
+    const endpoint = new URL(`https://gitee.com/api/v5/repos/${owner}/${name}`)
+    endpoint.searchParams.set('access_token', token!)
+    const response = await fetch(endpoint, {
+      method: 'DELETE',
+      redirect: 'error',
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Gitee DELETE returned HTTP ${response.status}`)
+    }
+  }
+
+  // A renamed enterprise still answers on its old path, but repositories created afterwards only
+  // exist under the current one. Ask Gitee where the enterprise lives before reading or pushing.
+  let owner = requested
+  try {
+    const enterprise = await request<GiteeEnterprise>(`/enterprises/${requested}`)
+    if (enterprise?.path?.trim()) owner = enterprise.path.trim()
+  } catch {
+    // Keep the requested path. The repository lookup below reports whatever is really wrong.
+  }
+
+  function assertRepository(repo: GiteeRepo | undefined): GiteeRepo {
+    if (!repo) throw new Error(`Gitee repository ${owner}/${name} was not found`)
+    const namespace = repo.namespace?.path ?? repo.enterprise?.path
+    const found = repo.full_name ?? `${namespace}/${repo.path}`
     const identityMatches =
-      repo?.full_name === `${enterprise}/${name}` ||
-      (repo?.path === name && (repo.namespace?.path ?? repo.enterprise?.path) === enterprise)
+      found === `${owner}/${name}` ||
+      found === `${requested}/${name}` ||
+      (repo.path === name && namespace === owner)
+    if (!Number.isSafeInteger(repo.id) || !identityMatches) {
+      throw new Error(
+        `Gitee repository identity could not be confirmed: expected ${owner}/${name}, found ${found}`,
+      )
+    }
+    const actual =
+      repo.internal === true ? 'internal' : repo.private === true ? 'private' : 'public'
     const visibilityMatches =
       visibility === 'private'
-        ? repo?.private === true
-        : repo?.internal === true && repo.private === false
-    if (
-      !repo ||
-      !Number.isSafeInteger(repo.id) ||
-      !identityMatches ||
-      !visibilityMatches ||
-      (knownId === undefined ? repo.description !== marker : repo.id !== knownId)
-    ) {
-      throw new Error('Gitee repository identity, ownership or visibility could not be confirmed')
+        ? repo.private === true
+        : repo.internal === true && repo.private === false
+    if (!visibilityMatches) {
+      throw new Error(
+        `Gitee repository visibility could not be confirmed: expected ${visibility}, found ${actual}`,
+      )
+    }
+    if (knownId === undefined ? repo.description !== marker : repo.id !== knownId) {
+      throw new Error(
+        `Gitee repository ownership could not be confirmed: ${found} was not created by this operation`,
+      )
     }
     return repo
   }
 
-  let repo = await request(repoPath)
+  let repo = await request<GiteeRepo>(`/repos/${owner}/${name}`)
+  let createdHere = false
   if (!repo && knownId === undefined) {
+    let created: GiteeRepo | undefined
     try {
-      await request(`/enterprises/${enterprise}/repos`, {
+      created = await request<GiteeRepo>(`/enterprises/${owner}/repos`, {
         name,
         path: name,
         description: marker,
@@ -102,51 +143,115 @@ export async function deliverGiteeRepository(
         auto_init: 'false',
         outsourced: 'false',
       })
+      createdHere = true
     } catch (error) {
-      repo = await request(repoPath)
+      // The repository may exist even when the create response was lost.
+      repo = await request<GiteeRepo>(`/repos/${owner}/${name}`)
       if (!repo) throw error
+      createdHere = repo.description === marker
     }
-    repo ??= await request(repoPath)
+    // The create response is the record of what Gitee actually created, so trust its path.
+    const createdIn = created?.full_name?.split('/')
+    if (createdIn?.length === 2 && createdIn[0] && createdIn[1] === name) owner = createdIn[0]
+    if (created && Number.isSafeInteger(created.id) && typeof created.private === 'boolean') {
+      repo = created
+    } else {
+      // A partial create response cannot be asserted on, so read the repository back.
+      repo ??= await request<GiteeRepo>(`/repos/${owner}/${name}`)
+      repo ??= created
+    }
   }
-  const initial = assertRepository(repo)
-  record(initial.id)
-  knownId = initial.id
 
-  const origin = run('git', ['config', '--get', 'remote.origin.url'], true)
-  if (origin && origin !== url) throw new Error('Local origin differs from the Gitee repository')
-  if (!origin) run('git', ['remote', 'add', 'origin', url])
-  const refs = run('git', ['ls-remote', '--refs', url])
-  const published = `${commit}\trefs/heads/main`
-  if (!refs) {
+  const url = `git@gitee.com:${owner}/${name}.git`
+  const address = `https://gitee.com/${owner}/${name}`
+  const cleanup = `curl -X DELETE "https://gitee.com/api/v5/repos/${owner}/${name}?access_token=$GITEE_TOKEN"`
+  let located: GiteeRepo | undefined
+  let originOwned = false
+
+  /** Remove the empty repository this run created; never touch one that holds refs. */
+  async function rollback(): Promise<string> {
+    let empty = false
     try {
-      run('git', ['push', url, `${commit}:refs/heads/main`])
-    } catch (error) {
-      if (
-        !run('git', ['ls-remote', '--refs', url, 'refs/heads/main'])
-          ?.split('\n')
-          .includes(published)
-      ) {
-        throw error
+      empty = run('git', ['ls-remote', '--refs', url]) === ''
+    } catch {
+      // Without a readable remote we cannot prove the repository is empty, so leave it in place.
+    }
+    if (empty && located?.description === marker) {
+      try {
+        await removeRepository()
+        record(undefined)
+        if (originOwned) {
+          try {
+            run('git', ['remote', 'remove', 'origin'], true)
+          } catch {
+            // A stale origin is replaced on the next run.
+          }
+        }
+        return `Removed the empty Gitee repository ${address} created by this operation.`
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        return `${reason}\nGitee repository: ${address}\nTo remove it: ${cleanup}`
       }
     }
-  } else if (!refs.split('\n').includes(published)) {
-    throw new Error('Gitee repository already contains different Git history')
+    return `Gitee repository: ${address}\nTo remove it: ${cleanup}`
   }
-  if (run('git', ['ls-remote', '--refs', url, 'refs/heads/main']) !== published) {
-    throw new Error('Could not verify the initial commit on Gitee')
+
+  try {
+    located = repo
+    const initial = assertRepository(repo)
+    record(initial.id)
+    knownId = initial.id
+
+    const origin = run('git', ['config', '--get', 'remote.origin.url'], true)
+    if (origin && origin !== url && origin !== target.url) {
+      throw new Error('Local origin differs from the Gitee repository')
+    }
+    if (origin && origin !== url) {
+      run('git', ['remote', 'set-url', 'origin', url])
+      originOwned = true
+    }
+    if (!origin) {
+      run('git', ['remote', 'add', 'origin', url])
+      originOwned = true
+    }
+    const refs = run('git', ['ls-remote', '--refs', url])
+    const published = `${commit}\trefs/heads/main`
+    if (!refs) {
+      try {
+        run('git', ['push', url, `${commit}:refs/heads/main`])
+      } catch (error) {
+        if (
+          !run('git', ['ls-remote', '--refs', url, 'refs/heads/main'])
+            ?.split('\n')
+            .includes(published)
+        ) {
+          throw error
+        }
+      }
+    } else if (!refs.split('\n').includes(published)) {
+      throw new Error('Gitee repository already contains different Git history')
+    }
+    if (run('git', ['ls-remote', '--refs', url, 'refs/heads/main']) !== published) {
+      throw new Error('Could not verify the initial commit on Gitee')
+    }
+    let verified = assertRepository(await request<GiteeRepo>(`/repos/${owner}/${name}`))
+    if (
+      verified.default_branch !== 'main' &&
+      run('git', ['ls-remote', '--refs', url]) === published
+    ) {
+      await request(`/repos/${owner}/${name}`, { default_branch: 'main' }, 'PATCH')
+      verified = assertRepository(await request<GiteeRepo>(`/repos/${owner}/${name}`))
+    }
+    if (verified.default_branch !== 'main') {
+      throw new Error(
+        'Gitee default branch is not main. Check the repository settings and remote refs before retrying.',
+      )
+    }
+    return { id: verified.id, cloneUrl: url, visibility, defaultBranch: 'main' }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (createdHere) throw new Error(`${message}\n${await rollback()}`)
+    if (located) throw new Error(`${message}\nGitee repository: ${address}`)
+    throw error
   }
-  let verified = assertRepository(await request(repoPath))
-  if (
-    verified.default_branch !== 'main' &&
-    run('git', ['ls-remote', '--refs', url]) === published
-  ) {
-    await request(repoPath, { default_branch: 'main' }, 'PATCH')
-    verified = assertRepository(await request(repoPath))
-  }
-  if (verified.default_branch !== 'main') {
-    throw new Error(
-      'Gitee default branch is not main. Check the repository settings and remote refs before retrying.',
-    )
-  }
-  return { id: verified.id, cloneUrl: url, visibility, defaultBranch: 'main' }
 }

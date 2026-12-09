@@ -28,6 +28,21 @@ The command SHALL support creating and pushing to a Gitee enterprise repository 
 - **WHEN** the target already exists and cannot be tied to this creation
 - **THEN** the command fails without modifying it
 
+#### Scenario: Renamed enterprise
+
+- **WHEN** Gitee reports a current enterprise path that differs from the requested one
+- **THEN** the command creates, verifies and pushes to the repository under the current path
+
+#### Scenario: Delivery fails after creation
+
+- **WHEN** delivery fails after this operation created the repository
+- **THEN** the command removes that repository and its local remote only while it is still empty, and otherwise reports the repository address and a removal command
+
+#### Scenario: Repository cannot be confirmed
+
+- **WHEN** the repository is missing, or its identity, visibility or ownership cannot be confirmed
+- **THEN** the command reports which of those failed and names the repository it found
+
 ### Requirement: Product brief and terminal creation
 
 The CLI SHALL accept a product brief or collect the service, likely users, usage and preview question in an interactive terminal. Both paths SHALL validate the generated spec and use the same local and Gitee delivery workflow as file-based creation.
