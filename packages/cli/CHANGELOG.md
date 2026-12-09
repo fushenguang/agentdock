@@ -1,5 +1,16 @@
 # @cogito.ai/cli
 
+## 0.36.0
+
+### Minor Changes
+
+- 1ca1cd1: Add authenticated JSON access to TheFool creator and distribution tools with the digital command.
+
+### Patch Changes
+
+- 9c55155: Deliver domain packages to the Gitee enterprise path Gitee reports as current, so a renamed enterprise no longer fails after the repository was created. Failures now say whether the repository is missing or its identity, visibility or ownership could not be confirmed, and an empty repository created by the failed run is removed instead of left behind.
+- 2ee1ab2: Remove the back-to-home bar from top-level Web settings, mark only the current bottom navigation destination, and report the installed CLI version after release packaging.
+
 ## 0.35.1
 
 ### Patch Changes

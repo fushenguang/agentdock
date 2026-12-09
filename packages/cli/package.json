@@ -1,6 +1,6 @@
 {
   "name": "@cogito.ai/cli",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "type": "module",
   "description": "AgentDock CLI – scaffold projects for humans and AI agents",
   "publishConfig": {
