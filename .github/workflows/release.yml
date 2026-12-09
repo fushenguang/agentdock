@@ -77,16 +77,27 @@ jobs:
             exit 0
           fi
 
-          echo "$package has a git tag but is missing from npm; publishing explicitly"
-          npm publish ./packages/cli --access public --tag latest
-
-          for attempt in {1..12}; do
+          # A version that was just published can take several minutes to reach the public
+          # registry, and publishing it again while it is still staged only conflicts.
+          for attempt in {1..60}; do
             if npm view "$package" version >/dev/null 2>&1; then
               echo "skip_changesets=true" >> "$GITHUB_OUTPUT"
               echo "$package is publicly available on npm"
               exit 0
             fi
-            sleep 5
+            sleep 10
+          done
+
+          echo "$package has a git tag but is missing from npm; publishing explicitly"
+          npm publish ./packages/cli --access public --tag latest
+
+          for attempt in {1..60}; do
+            if npm view "$package" version >/dev/null 2>&1; then
+              echo "skip_changesets=true" >> "$GITHUB_OUTPUT"
+              echo "$package is publicly available on npm"
+              exit 0
+            fi
+            sleep 10
           done
 
           echo "::error::$package is still missing from npm after explicit publish"
@@ -96,6 +107,7 @@ jobs:
       #  1. If .changeset/*.md files exist → opens/updates a "Version Packages" PR
       #  2. If "Version Packages" PR is merged → publishes to npm
       - name: Publish or open version PR
+        id: changesets
         if: steps.npm_recovery.outputs.skip_changesets != 'true'
         uses: changesets/action@v1
         with:
@@ -116,9 +128,13 @@ jobs:
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CHANGESETS_PUBLISHED: ${{ steps.changesets.outputs.published }}
         run: |
           set -euo pipefail
-          version="$(node -p "require('./packages/cli/package.json').version")"
+          # Changesets bumps the working tree when it only opens or updates a version PR, so
+          # verify what the pushed commit contains rather than what is on disk.
+          git show "$GITHUB_SHA:packages/cli/package.json" > "$RUNNER_TEMP/cli-package.json"
+          version="$(node -p "require('$RUNNER_TEMP/cli-package.json').version")"
           package="@cogito.ai/cli@${version}"
 
           if npm view "$package" version >/dev/null 2>&1; then
@@ -126,15 +142,28 @@ jobs:
             exit 0
           fi
 
-          echo "$package is missing from npm after Changesets; publishing explicitly"
+          if [ "$CHANGESETS_PUBLISHED" = "true" ]; then
+            # Changesets already published this version. Give the registry time to expose it
+            # instead of publishing it a second time, which npm rejects as a staged version.
+            echo "$package was published by Changesets; waiting for the npm registry to expose it"
+            for attempt in {1..60}; do
+              if npm view "$package" version >/dev/null 2>&1; then
+                echo "$package is publicly available on npm"
+                exit 0
+              fi
+              sleep 10
+            done
+          fi
+
+          echo "$package is missing from npm; publishing explicitly"
           npm publish ./packages/cli --access public --tag latest
 
-          for attempt in {1..12}; do
+          for attempt in {1..60}; do
             if npm view "$package" version >/dev/null 2>&1; then
               echo "$package is publicly available on npm"
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
 
           echo "::error::$package is still missing from npm after explicit publish"
