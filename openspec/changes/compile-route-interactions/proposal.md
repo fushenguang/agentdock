@@ -17,3 +17,8 @@ Add isolated source and boundary tests. No production release or installation pr
 The default scaffold serves a loopback preview. Move platform-specific assembly behind an
 explicit developer-provided adapter. Record the build mode so a preview cannot be mistaken
 for a hosted artifact.
+
+## Non-goals
+
+This change does not migrate existing workspaces, implement platform policy, or grant production
+access. Only explicit build configuration can select a deployment adapter.
