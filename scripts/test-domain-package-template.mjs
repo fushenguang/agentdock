@@ -138,13 +138,14 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     assert.equal(existsSync(join(root, 'apps', 'new-domain', 'contract.json')), true)
     assert.equal(existsSync(join(root, 'apps', 'new-domain', 'agent', 'web-surface.json')), true)
     assert.equal(existsSync(join(root, 'apps', 'web', 'package.json')), true)
+    const platform = Boolean(process.env.DOMAIN_PACKAGE_ADAPTER)
     assert.match(
       readFileSync(join(root, 'apps', 'web', 'src', 'agent', 'web-channel-client.ts'), 'utf8'),
-      /const \[majorPart = "", minorPart = "0"\]/,
+      platform ? /connectWebChannel/ : /adapter\.connect\(surface\)/,
     )
     assert.match(
       readFileSync(join(root, 'apps', 'web', 'src', 'server', 'hosted-runtime.mjs'), 'utf8'),
-      /for \(const requestId of pendingWebInvocations\.keys\(\)\)/,
+      platform ? /createHostedRuntime/ : /Install the platform adapter/,
     )
     assert.equal(
       readlinkSync(join(root, 'apps', 'web', '.claude', 'skills', 'astryx-web-design')),
@@ -170,7 +171,7 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     )
     assert.match(
       readFileSync(join(root, 'apps', 'web', 'src', 'server', 'vault-supply.mjs'), 'utf8'),
-      /"not-signed-in": \(name\) => `.*`,/,
+      platform ? /createVaultSupply/ : /resolveValue/,
     )
     assert.equal(existsSync(join(root, 'apps', 'web', '.gitkeep')), false)
     assert.equal(existsSync(join(root, 'new-domain')), false)
@@ -278,6 +279,7 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     assert.equal(packageJson.scripts['start:web'], 'pnpm --dir ../web start')
     const metadata = JSON.parse(readFileSync(join(outputRoot, 'build.json'), 'utf8'))
     assert.equal(metadata.entry, 'server.mjs')
+    assert.equal(metadata.runtimeMode, platform ? 'platform' : 'preview')
     assert.equal(metadata.webApiVersion, '1.0.0')
     assert.equal(metadata.apiVersion, '1.0.0')
     for (const artifact of [
