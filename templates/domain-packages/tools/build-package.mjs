@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { adapter } from './hosted-runtime/adapter.mjs'
 import { spawnSync } from 'node:child_process'
 import {
   cpSync,
@@ -53,7 +54,8 @@ for (const assetDirectory of ['client', 'server']) {
     cpSync(source, join(outputRoot, assetDirectory), { recursive: true })
   }
 }
-copyHostedRuntimeOutputs({ outputRoot })
+const assemble = adapter?.copyHostedRuntimeOutputs ?? copyHostedRuntimeOutputs
+assemble({ outputRoot })
 
 const capabilityTarget = join(outputRoot, 'server', 'assets', 'capability-service.mjs')
 if (!existsSync(capabilityTarget)) {
@@ -129,6 +131,7 @@ writeFileSync(
     {
       packageId,
       packageVersion: packageJson.version,
+      runtimeMode: adapter ? 'platform' : 'preview',
       source: 'apps/web',
       entry: 'server.mjs',
       specVersion: contract.constraints?.specVersion ?? null,

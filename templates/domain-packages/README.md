@@ -87,7 +87,7 @@ pnpm --dir apps/web dev
 pnpm --dir apps/web check
 ```
 
-A generated package also exposes `start:web`, which launches the installed `apps/web` production server. The public template's `apps/<package-id>/web/` directory is release staging, and the build command automatically assembles the hosted runtime (`server.mjs`, protocol runtime, vault supply, and capability service) before running the startup smoke. Call `pnpm smoke:<package-id>-package` when the staged artifact needs an independent readiness check.
+A generated package also exposes `start:web`, which launches the installed `apps/web` production server. The public template's `apps/<package-id>/web/` directory is release staging, and the build command assembles a standalone loopback preview by default. To build for a platform, set `DOMAIN_PACKAGE_ADAPTER` to its trusted module during both creation and build. The module supplies `packageName`, `injectSources`, `copyHostedRuntimeOutputs` and `healthPath`. Check `build.json` for `runtimeMode` before delivery. Preview builds cannot start inside a host. Call `pnpm smoke:<package-id>-package` when the staged artifact needs an independent readiness check.
 
 ## Source and artifact boundary
 
@@ -95,7 +95,7 @@ The source repository contains package content and Web source only. `apps/<packa
 seed databases are ignored build staging. The build tool rewrites known build-machine paths and fails if
 packaged text still contains an absolute build path. A release pipeline must build them from a clean source clone
 and include them in an immutable artifact with checksum and metadata. The build fails unless the staged runtime
-starts and `/_thefoolai/v1/health` returns `200` with `status: ready`.
+starts and its health endpoint returns `200` with `status: ready`. The local preview uses `/healthz`.
 
 ## Readiness and delivery truths
 
@@ -121,7 +121,6 @@ changing the theme alone is not a migration.
 This template records the tested AgentDock CLI version in `standards-lock.json`. Package creation uses
 that exact version rather than floating to `latest`.
 
-
 ## Alternative Web implementations
 
 `webTemplate` in the spec selects a registered workspace-capable AgentDock template. The default is `web-tanstackstart`. For a team-maintained stack set `AGENTDOCK_WEB_SCAFFOLD` in your shell to a trusted executable. The generator calls it from the new workspace with `--dir <absolute-web-directory> --id <package-id>`. Supply a package.json with dev, check, build and start scripts. The workspace runs these from apps/web independently of the member’s name.
@@ -129,3 +128,18 @@ that exact version rather than floating to `latest`.
 The framework and backend are product decisions. You may patch or vendor the hosted runtime while keeping the platform protocol and evidence requirements. A build emits static files under `dist/client` and an ES module default export with a fetch handler under `dist/server/server.js`. Emit a standalone `dist/server/assets/capability-service.mjs` exporting executeCapability, or set `domainPackage.capabilityEntry` in the Web manifest to a package-relative service. A standalone .mjs is copied and a TypeScript entry is bundled with the Web's Vite. The default discovery order is src/server/capability-service.ts then .mjs. Include runtime dependencies required by the built artifact.
 
 The stock Web offers `pnpm check:astryx` for Astryx-specific design and provenance checks. To exercise viewport scrolling, start the generated Web and run `pnpm --dir apps/web check:browser` with `CHROME_PATH` pointing to Chrome.
+
+### Build a route graph
+
+Use `tools/entity/build.mjs` in the developer build. Supply the application's TypeScript
+instance, schema converter, route declarations, interaction sites as TSX sources (including
+lazy branches), command definitions, service declarations, standard descriptors and a fresh
+staging directory. Run `buildEntity` twice into separate roots and call `assertRepeatable`
+before promotion. Keep the returned source locations in the build environment.
+
+Use `mountRoute` from `tools/entity/mount.mjs` in each route lifecycle. Register its
+tools through the platform callback, send tool requests to the authorized dispatcher,
+and dispose the registration when the route or parameters change. Calls from UI handlers
+use `human`. Keep `authorized` private to the transport. Subscribe only after negotiation,
+release the subscription when the transport closes, and mount conditional controls only
+while available. Never send a service implementation to the browser.

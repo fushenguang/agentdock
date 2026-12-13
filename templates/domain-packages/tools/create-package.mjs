@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { adapter } from './hosted-runtime/adapter.mjs'
 import { spawnSync } from 'node:child_process'
 import {
   cpSync,
@@ -288,7 +289,7 @@ function packageFiles(spec, workspaceGuide) {
     : ['system-health.json']
   const files = {
     'package.json': {
-      name: `@thefoolai/domain-package-${spec.id}`,
+      name: adapter?.packageName(spec.id) ?? `domain-package-${spec.id}`,
       version: spec.version,
       description: publicDescription(spec.version, spec.description ?? spec.intent),
       ...(spec.displayNameLocalized ? { displayNameLocalized: spec.displayNameLocalized } : {}),
@@ -781,6 +782,7 @@ function injectPackagedWebRuntime(appRoot, spec) {
   cpSync(join(runtimeRoot, 'create-hosted-runtime.mjs'), join(serverSource, 'hosted-runtime.mjs'))
   cpSync(join(runtimeRoot, 'vault-supply.mjs'), join(serverSource, 'vault-supply.mjs'))
   cpSync(join(runtimeRoot, 'web-channel-client.ts'), join(agentSource, 'web-channel-client.ts'))
+  adapter?.injectSources({ appRoot, serverSource, agentSource })
   const designSkillSource = join(toolRoot, '..', '.agents', 'skills', 'domain-package-web-design')
   if (!existsSync(join(designSkillSource, 'SKILL.md'))) {
     throw new Error(`missing domain-package design skill at ${designSkillSource}`)

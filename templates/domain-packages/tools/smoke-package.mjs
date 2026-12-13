@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { adapter } from './hosted-runtime/adapter.mjs'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -97,7 +98,7 @@ export async function smokePackagedRuntime({ packageRoot, dataRoot } = {}) {
 
   try {
     const port = await waitForReady(child, () => output)
-    const response = await fetch(`http://127.0.0.1:${port}/_thefoolai/v1/health`, {
+    const response = await fetch(`http://127.0.0.1:${port}${adapter?.healthPath ?? '/healthz'}`, {
       signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
     })
     const health = await response.json().catch(() => null)
