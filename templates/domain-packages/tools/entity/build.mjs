@@ -6,7 +6,7 @@ import { compileInteractions, compileServices, interactionSites } from './compil
 // the serialized browser projection. The caller owns atomic promotion.
 export function buildEntity({ ts, toSchema, routes, files, declarations, services, system, summary, manifest, output }) {
   const sites = interactionSites(ts, files)
-  const { surface, locations } = compileInteractions({ routes, declarations, sites, toSchema })
+  const { surface, locations, handlers } = compileInteractions({ routes, declarations, sites, toSchema })
   const descriptors = new Map(system.map(item => [item.id, item]))
   for (const descriptor of compileServices(services, toSchema)) {
     if (descriptor.id.startsWith('system.') || descriptors.has(descriptor.id)) throw Error('reserved or duplicate service')
@@ -23,6 +23,14 @@ export function buildEntity({ ts, toSchema, routes, files, declarations, service
     if (!/^[a-zA-Z][\w.-]*$/.test(id) || id === 'index') throw Error('invalid descriptor id: ' + id)
     filesById.push(id + '.json')
     write('capabilities/' + id + '.json', descriptors.get(id))
+  }
+  const byService = new Map(services.map(service => [service.id, service]))
+  for (const command of surface.commands) {
+    if (command.execution !== 'web' || !command.capabilityId) continue
+    if (byService.get(command.capabilityId)?.handler !== handlers.get(command.name)?.handler) {
+      const site = locations.get(command.name)
+      throw Error(`${site.file}:${site.line}:${site.column} handler_mismatch: ${command.name}`)
+    }
   }
   const commands = new Map(surface.commands.map(command => [command.name, command]))
   const projections = []

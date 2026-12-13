@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compileInteractions, compileServices, verifyInverse } from '../tools/entity/compile.mjs'
-import { createProvider, mountRoute, subscribePage } from '../tools/entity/mount.mjs'
+import { createBindings, createProvider, mountRoute, subscribePage } from '../tools/entity/mount.mjs'
 
 const site = { file: 'src/board.tsx', line: 12, column: 5, routeId: 'board', agentId: 'mode' }
 const input = { parse: value => {
@@ -87,4 +87,16 @@ test('baseline and deltas preserve source and escape pointer tokens, server sele
   assert.equal((await provider({ routeId: 'board', keys: ['total', 'hidden'] })).total, 1)
   stop()
   assert.equal(listener, null)
+})
+
+test('rejects extra parameters and hidden nested values even if a schema silently strips them', () => {
+  const schema = { safeParse: () => ({ success: true, data: { choice: { mode: 'a' } } }) }
+  const bindings = createBindings([{ routeId: 'board', params: schema,
+    state: [{ key: 'tab', schema, agentVisible: true }] }])
+  const validators = bindings.routes.get('board')
+  for (const check of [validators.params, validators.state.get('tab')]) {
+    assert.equal(check({ choice: { mode: 'a' } }), true)
+    assert.equal(check({ choice: { mode: 'a', hidden: 'fixture' } }), false)
+    assert.equal(check({ choice: { mode: 'a' }, other: true }), false)
+  }
 })
