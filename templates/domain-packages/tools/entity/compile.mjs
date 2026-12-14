@@ -7,26 +7,114 @@ const fail = (code, site, id) => {
 }
 const bindingKey = b => JSON.stringify([b.routeId, b.agentId, b.action])
 
-// The caller supplies its own TypeScript installation. Walk *all* syntax, including
-// lazy modules and conditional branches. Unresolvable dynamic ids fail closed.
+const eventName = /^on(Click|Press|Submit|Change|Input|KeyDown|KeyUp|Select|ValueChange|CheckedChange|OpenChange)$/
+const isControl = /^(a|button|select|textarea|form|input|Link|Button|ClickableCard)$/
+
+function importsBinder(ts, source) {
+  return source.statements.some(node => {
+    if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly) return false
+    const bindings = node.importClause?.namedBindings
+    return bindings && ts.isNamedImports(bindings) && bindings.elements.some(item =>
+      !item.isTypeOnly && !item.propertyName && item.name.text === 'bindInteraction')
+  })
+}
+
+function callbackSite(ts, expression, site, imported) {
+  if (!expression || !ts.isCallExpression(expression) ||
+      !ts.isIdentifier(expression.expression) || expression.expression.text !== 'bindInteraction') return
+  const [id, raw] = expression.arguments
+  if (!imported || expression.arguments.length !== 2 || !ts.isStringLiteral(id) || !id.text.trim()) {
+    fail('unbound_interaction', site, 'bindInteraction')
+  }
+  let handler = raw
+  while (ts.isParenthesizedExpression(handler) || ts.isAsExpression(handler) ||
+      ts.isNonNullExpression(handler) || ts.isSatisfiesExpression(handler)) handler = handler.expression
+  const inline = ts.isArrowFunction(handler) || ts.isFunctionExpression(handler)
+  const empty = inline && (ts.isBlock(handler.body) ? !handler.body.statements.length :
+    ts.isIdentifier(handler.body) && handler.body.text === 'undefined')
+  const indexed = ts.isElementAccessExpression(handler) && ts.isStringLiteral(handler.argumentExpression)
+  if (empty || (!inline && !indexed && !ts.isPropertyAccessExpression(handler) &&
+      (!ts.isIdentifier(handler) || handler.text === 'undefined'))) fail('missing_handler', site, id.text)
+  // Only a named reference can be shared across attributes. Distinct
+  // inline closures need separate bindings even when their text is identical.
+  return { id: id.text, reference: inline ? handler : handler.getText() }
+}
+
+function menuOption(ts, property) {
+  const owner = property.parent
+  if (!ts.isObjectLiteralExpression(owner)) return false
+  if (owner.properties.some(p => p.name?.text === 'label')) return true
+  for (let p = owner.parent; p; p = p.parent) {
+    if (ts.isJsxAttribute(p) || ts.isPropertyAssignment(p) || ts.isVariableDeclaration(p)) {
+      return /^(items|options|menuItems)$/.test(p.name?.text)
+    }
+  }
+  return false
+}
+
+// Walk all syntax, including lazy modules and conditional branches. When a
+// component binds separate callbacks, every event needs an unambiguous source.
 export function interactionSites(ts, files) {
   const sites = []
   for (const { file, text, routeId } of files) {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    if (source.parseDiagnostics.length) throw Error(`cannot parse ${file}`)
-    function visit(node) {
-      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-        const tag = node.tagName.getText(source)
-        const attributes = new Map(node.attributes.properties.map(p => [p.name?.getText(source), p.initializer]))
-        const events = [...attributes.keys()].filter(key => /^on(Click|Press|Submit|Change|Input|KeyDown|KeyUp|Select|ValueChange|CheckedChange)$/.test(key))
-        if (events.length || /^(a|button|select|textarea|form|input|Link|Button)$/.test(tag)) {
-          const pos = source.getLineAndCharacterOfPosition(node.getStart(source))
-          const id = attributes.get('data-agent-id') ?? attributes.get('agent')
-          const value = id && ts.isJsxExpression(id) ? id.expression : id
-          const site = { routeId, file, line: pos.line + 1, column: pos.character + 1 }
-          if (!value || !ts.isStringLiteral(value)) fail('unbound_interaction', site, tag)
-          sites.push({ ...site, agentId: value.text, events, confirm: attributes.has('data-agent-confirm') })
+    if (source.parseDiagnostics.length) throw Error('cannot parse ' + file)
+    const imported = importsBinder(ts, source)
+    const location = node => {
+      const pos = source.getLineAndCharacterOfPosition(node.getStart(source))
+      return { routeId, file, line: pos.line + 1, column: pos.character + 1 }
+    }
+    function jsx(node) {
+      const tag = node.tagName.getText(source)
+      const attributes = new Map()
+      for (const attribute of node.attributes.properties) {
+        if (!ts.isJsxAttribute(attribute)) continue
+        const key = attribute.name.getText(source)
+        if (attributes.has(key)) fail('binding_conflict', location(attribute), key)
+        const init = attribute.initializer
+        attributes.set(key, init && ts.isJsxExpression(init) ? init.expression : init)
+      }
+      const events = [...attributes.keys()].filter(key => eventName.test(key))
+      if (!events.length && !isControl.test(tag)) return
+      const site = location(node)
+      const confirm = attributes.has('data-agent-confirm')
+      const ids = new Set()
+      for (const key of ['data-agent-id', 'agent']) {
+        if (!attributes.has(key)) continue
+        const value = attributes.get(key)
+        if (!value || !ts.isStringLiteral(value) || !value.text.trim()) fail('unbound_interaction', site, tag)
+        ids.add(value.text)
+      }
+      if (ids.size > 1) fail('binding_conflict', site, tag)
+      const [elementId] = ids
+      const groups = new Map()
+      const references = new Map()
+      for (const event of events) {
+        const callback = attributes.get(event)
+        const bound = callbackSite(ts, callback, site, imported)
+        const id = bound?.id
+        if (id && references.has(id) && references.get(id) !== bound.reference) {
+          fail('binding_conflict', location(callback), id)
         }
+        if (id) references.set(id, bound.reference)
+        if (id && elementId && id !== elementId) fail('binding_conflict', site, tag)
+        const agentId = id ?? elementId
+        if (!agentId) fail('unbound_interaction', site, tag)
+        if (!groups.has(agentId)) groups.set(agentId, { ...(id ? { ...location(callback), bound: true } : site), agentId, events: [], confirm })
+        groups.get(agentId).events.push(event)
+      }
+      if (groups.size) sites.push(...groups.values())
+      else if (elementId) sites.push({ ...site, agentId: elementId, events, confirm })
+      else fail('unbound_interaction', site, tag)
+    }
+    function visit(node) {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) jsx(node)
+      if (ts.isPropertyAssignment(node) && eventName.test(node.name.text)) {
+        const site = location(node)
+        const agentId = callbackSite(ts, node.initializer, site, imported)?.id
+        if (!agentId && !menuOption(ts, node)) return ts.forEachChild(node, visit)
+        if (!agentId) fail('unbound_interaction', site, node.name.text)
+        sites.push({ ...site, agentId, events: [node.name.text], bound: true, confirm: false })
       }
       ts.forEachChild(node, visit)
     }
