@@ -13,3 +13,7 @@ Read literal callback bindings, open-state changes and menu options in the exist
 ## Impact
 
 Use a named imported bindInteraction function with a literal identifier and a real callback. Reject missing and conflicting sources. The existing declaration and permission checks still run for every discovered site.
+
+## Non-goals
+
+Changing runtime permission checks, automatically approving interactions, adding dependencies to generated workspaces and publishing the CLI are outside this change.
