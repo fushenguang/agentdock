@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { candidateProfile, contractProfile, specLock } from './contract-profile.mjs'
 import { adapter } from './hosted-runtime/adapter.mjs'
 import { spawnSync } from 'node:child_process'
 import {
@@ -19,19 +20,14 @@ import { validateSpec } from './validate-spec.mjs'
 
 const toolRoot = dirname(fileURLToPath(import.meta.url))
 const defaultWorkspaceRoot = resolve(toolRoot, '..')
-const PACKAGE_STANDARDS_LOCK = {
+const packageStandards = (range) => ({
   standards: [
-    {
-      id: 'domain-package-spec',
-      version: '2.0.0',
-      commit: null,
-      digest: 'sha256:25fffa3242b7e1e4e915ae4acea1b3efb1ed035ea6d7eb34d428cfe0ee099e73',
-    },
+    specLock(range),
     {
       id: 'ai-first-domain-package',
-      version: '1.0.0-rc.2',
+      version: '1.0.0-rc.3',
       commit: null,
-      digest: 'sha256:32eb07c89300d1d11c3c18ca468ca3b4448329f86dba2296ac7e5b580dea37f1',
+      digest: 'sha256:e0352f95a27659f0da54d1c6e6768138b3c729c9e5e28ff7cfac92dcf23b0ac3',
     },
     {
       id: 'ai-generated-media',
@@ -55,7 +51,7 @@ const PACKAGE_STANDARDS_LOCK = {
       id: 'package-callable-capabilities',
       version: '1.0.0-rc.7',
       commit: null,
-      digest: 'sha256:4cd4dca6b2f2dfe834bd8efd5f57ab70c10e73de9cbf0104a569509eff70ec25',
+      digest: 'sha256:3bd10c309b6ce7144dd9b061aa5f4b26d6cdc9d6cd42c856902178d8ed5cce44',
     },
     {
       id: 'package-layout',
@@ -65,19 +61,19 @@ const PACKAGE_STANDARDS_LOCK = {
     },
     {
       id: 'web-scaffold',
-      version: '0.5.2',
+      version: '0.6.2',
       commit: null,
-      digest: 'sha256:bb883a2de75345d7c290118f6bad0c3be9ee9bbd58b88e737af00553a6ae101f',
+      digest: 'sha256:380c9dcf81ddfdb900c3eab85accc5a3c9db9a2b16e8b9fddb1fd0479624f50f',
     },
   ],
-}
+})
 
 function usage() {
   return `Create a conforming domain package.
 
 Usage:
   pnpm create:package                              # interactive human mode
-  pnpm create:package --spec package-spec.json     # non-interactive agent/CI mode
+  pnpm create:package --spec package-spec.json [--profile 2.0|3.0]  # non-interactive agent/CI mode
   node tools/create-package.mjs --id example-domain --intent "..." [--display-name ...] [--owner ...]
   node tools/create-package.mjs --spec package-spec.json --repo-root /path/to/workspace
 `
@@ -85,6 +81,7 @@ Usage:
 
 function parseArgs(argv) {
   const options = {
+    profile: undefined,
     spec: null,
     id: null,
     intent: null,
@@ -102,6 +99,7 @@ function parseArgs(argv) {
       return argv[index]
     }
     if (argument === '--spec') options.spec = resolve(next())
+    else if (argument === '--profile') options.profile = next()
     else if (argument === '--id') options.id = next()
     else if (argument === '--intent') options.intent = next()
     else if (argument === '--display-name') options.displayName = next()
@@ -269,7 +267,7 @@ function descriptor({ id, kind, title, description, access, risk, whenToUse }) {
   }
 }
 
-function packageFiles(spec, workspaceGuide) {
+function packageFiles(spec, workspaceGuide, contract) {
   const scenario = spec.primaryScenario
   const scenarioSentence = scenario
     ? `${scenario.person} — ${scenario.moment}: ${scenario.input} → ${scenario.output}`
@@ -301,7 +299,7 @@ function packageFiles(spec, workspaceGuide) {
       id: spec.id,
       ownership: { dataOwner: 'user' },
       constraints: {
-        specVersion: '>=2.0.0 <3.0.0',
+        specVersion: contract.range,
         protocolVersion: '=2.0.0',
         contentVersion: `=${spec.version}`,
       },
@@ -345,10 +343,11 @@ function packageFiles(spec, workspaceGuide) {
           neverAsk: ['Information already present in the request or package state'],
         },
       },
-      hasWeb: spec.hasWeb,
-      collaborationMode: 'conversation-led',
+      ...(contract.profile === candidateProfile
+        ? {}
+        : { hasWeb: spec.hasWeb, collaborationMode: 'conversation-led' }),
     },
-    'standards-lock.json': PACKAGE_STANDARDS_LOCK,
+    'standards-lock.json': packageStandards(contract.range),
     'declarations.json': {
       starterPrompts: [
         `帮我开始：${spec.displayName}`,
@@ -718,6 +717,7 @@ function packageFiles(spec, workspaceGuide) {
     'wiki/README.md':
       '# Knowledge vault seed\n\nThis directory is a seed bundle, not the runtime wiki or business truth store.\n',
   }
+  if (contract.profile === candidateProfile) delete files['agent/web-surface.json']
   if (!spec.hasWeb) {
     delete files['agent/web-surface.json']
     delete files[`capabilities/${capabilitySlug}.json`]
@@ -917,7 +917,8 @@ async function main() {
   }
   const workspaceRoot = options.repoRoot
   const lock = readJson(join(workspaceRoot, 'standards-lock.json'))
-  const spec = validateSpec(await loadSpec(options, workspaceRoot))
+  const spec = validateSpec(await loadSpec(options, workspaceRoot), options.profile)
+  const contract = contractProfile(options.profile, spec.hasWeb)
   const packageRoot = join(workspaceRoot, 'apps', spec.id)
   const appRoot = join(workspaceRoot, 'apps', 'web')
   if (existsSync(packageRoot) || isGeneratedWebProject(appRoot)) {
@@ -925,7 +926,9 @@ async function main() {
   }
 
   const workspaceGuide = readFileSync(join(defaultWorkspaceRoot, 'AGENTS.md'), 'utf8')
-  for (const [relativePath, value] of Object.entries(packageFiles(spec, workspaceGuide))) {
+  for (const [relativePath, value] of Object.entries(
+    packageFiles(spec, workspaceGuide, contract),
+  )) {
     const target = join(packageRoot, relativePath)
     if (relativePath.endsWith('.json')) writeJson(target, value)
     else writeText(target, value)

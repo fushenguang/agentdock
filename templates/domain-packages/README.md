@@ -52,6 +52,10 @@ context, machine-readable package and Web surfaces, capability catalog, roadmap,
 spec `>=2.0.0 <3.0.0` and protocol `=2.0.0`, including the v2 surface, caller-based Web
 authorization, structured capability errors, and the multi-skill index.
 
+Use `--profile 3.0` with the same inputs to generate a candidate contract and its matching lock.
+The default remains 2.0. The candidate needs a Web workspace. Bind the page and compile the
+route graph before testing installation. The source scaffold alone does not produce a release.
+
 ## Web design preflight
 
 The generated Web includes the `domain-package-web-design` Codex/Claude skill. Before UI work, use it

@@ -90,13 +90,17 @@ function mockNpx(root) {
   return { ...process.env, PATH: `${bin}:${process.env.PATH}` }
 }
 
-function createPackage(root, spec, env = process.env) {
+function createPackage(root, spec, env = process.env, flags = []) {
   const specFile = join(root, 'package-spec.json')
   writeJson(specFile, spec)
-  return spawnSync(process.execPath, [generator, '--spec', specFile, '--repo-root', root], {
-    encoding: 'utf8',
-    env,
-  })
+  return spawnSync(
+    process.execPath,
+    [generator, '--spec', specFile, '--repo-root', root, ...flags],
+    {
+      encoding: 'utf8',
+      env,
+    },
+  )
 }
 
 test('empty workspace has no business package and passes check', () => {
@@ -254,7 +258,7 @@ test('generator creates a formal Web package with pinned AgentDock CLI', () => {
     )
     assert.equal(
       standardsLock.standards.find((entry) => entry.id === 'domain-package-spec').digest,
-      'sha256:25fffa3242b7e1e4e915ae4acea1b3efb1ed035ea6d7eb34d428cfe0ee099e73',
+      'sha256:6c4136b7982c71b2aceb00abe0b9f949c8da59ae07a88d3b50b9a71f4a11019a',
     )
 
     const check = spawnSync(process.execPath, [checker, '--repo-root', root], {
@@ -495,6 +499,8 @@ test(
     try {
       const result = createPackage(root, packageSpec(), mockNpx(root))
       assert.equal(result.status, 0, result.stderr)
+      const generated = join(root, 'apps', 'new-domain')
+      cpSync(join(generated, 'contract.json'), join(fresh, 'contract.json'))
       const computed = spawnSync(
         process.execPath,
         [
@@ -582,4 +588,63 @@ test('custom scaffold and packaged capability work independently of the starter 
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('explicit 3.0 contract omits retired fields and leaves Web metadata to compilation', () => {
+  const root = workspace()
+  try {
+    const result = createPackage(root, packageSpec(), mockNpx(root), ['--profile', '3.0'])
+    assert.equal(result.status, 0, result.stderr)
+    const pkg = join(root, 'apps', 'new-domain')
+    const contract = JSON.parse(readFileSync(join(pkg, 'contract.json')))
+    assert.equal(contract.constraints.specVersion, '>=3.0.0-rc.2 <4.0.0')
+    assert.equal(Object.hasOwn(contract, 'hasWeb'), false)
+    assert.equal(Object.hasOwn(contract, 'collaborationMode'), false)
+    assert.equal(existsSync(join(pkg, 'agent/web-surface.json')), false)
+    const lock = JSON.parse(readFileSync(join(pkg, 'standards-lock.json')))
+    assert.equal(lock.standards[0].version, '3.0.0-rc.2')
+    const check = () =>
+      spawnSync(process.execPath, [checker, '--repo-root', root], { encoding: 'utf8' })
+    const valid = check()
+    assert.equal(valid.status, 0, valid.stderr)
+    writeJson(join(pkg, 'contract.json'), { ...contract, hasWeb: true })
+    assert.notEqual(check().status, 0)
+    writeJson(join(pkg, 'contract.json'), contract)
+    lock.standards[0].version = '2.0.0'
+    writeJson(join(pkg, 'standards-lock.json'), lock)
+    assert.notEqual(check().status, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('candidate generation rejects a missing Web workspace or unknown profile before creation', () => {
+  const root = workspace()
+  try {
+    for (const [profile, spec, expected] of [
+      ['3.0', packageSpec({ hasWeb: false }), /requires a Web workspace/],
+      ['3', packageSpec(), /--profile must be/],
+    ]) {
+      const result = createPackage(root, spec, process.env, ['--profile', profile])
+      assert.notEqual(result.status, 0)
+      assert.match(result.stderr, expected)
+      assert.equal(existsSync(join(root, 'apps', 'new-domain')), false)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('release locks follow the latest current release of each declared major', async () => {
+  const { specLock, productionRange, candidateRange } =
+    await import('../templates/domain-packages/tools/contract-profile.mjs')
+  const records = ['2.0.9', '2.0.10', '3.0.0', '3.2.0'].map((version, i) => ({
+    version,
+    current: i !== 3,
+    digest: 'sha256:' + String(i).repeat(64),
+  }))
+  assert.equal(specLock(productionRange, records).version, '2.0.10')
+  assert.equal(specLock(candidateRange, records).version, '3.0.0')
+  assert.throws(() => specLock(productionRange, []), /Missing/)
+  assert.throws(() => specLock(candidateRange, [...records, records[2]]), /ambiguous/)
 })

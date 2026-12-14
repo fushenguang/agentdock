@@ -113,6 +113,15 @@ describe('domain-packages init onboarding', () => {
       packageId: expect.stringMatching(/^domain-[a-f0-9]{12}$/),
       destination: expect.stringContaining('git@gitee.com:writing/dp-'),
     })
+    expect(result).toMatchObject({ profile: '2.0' })
+    expect(await provisionDomainPackage({ ...options, profile: '3.0' })).toMatchObject({
+      ok: true,
+      profile: '3.0',
+    })
+    expect(await provisionDomainPackage({ ...options, profile: 'latest' })).toMatchObject({
+      ok: false,
+      phase: 'input',
+    })
     expect(await provisionDomainPackage(options)).toEqual(result)
     expect(await provisionDomainPackage({ ...options, spec: 'both.json' })).toMatchObject({
       ok: false,

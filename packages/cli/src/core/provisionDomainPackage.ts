@@ -11,7 +11,7 @@ import { getTemplateSourceDir, scaffoldProject } from './scaffold.js'
 
 const MAX_SPEC_BYTES = 64 * 1024
 
-async function readSpec(source: string | undefined, inline?: string) {
+async function readSpec(source: string | undefined, inline?: string, profile?: string) {
   let text: string
   if (inline !== undefined) text = inline
   else if (!source) throw new Error('--spec requires a file or HTTPS URL')
@@ -62,7 +62,7 @@ async function readSpec(source: string | undefined, inline?: string) {
     throw new Error(
       'Bundled domain package validator is missing. Reinstall or rebuild the AgentDock CLI.',
     )
-  const spec: { id: string; hasWeb: boolean } = validateSpec(input)
+  const spec: { id: string; hasWeb: boolean } = validateSpec(input, profile)
   if (typeof spec?.id !== 'string' || typeof spec.hasWeb !== 'boolean') {
     throw new Error('Invalid result from the bundled domain package validator')
   }
@@ -70,6 +70,7 @@ async function readSpec(source: string | undefined, inline?: string) {
 }
 
 interface CreationState {
+  profile?: string
   operationId: string
   specSha256: string
   destination: string | null
@@ -80,6 +81,7 @@ interface CreationState {
 
 export async function provisionDomainPackage(
   options: DomainPackageInput & {
+    profile?: string
     dir?: string
     'dry-run'?: boolean
   },
@@ -89,7 +91,8 @@ export async function provisionDomainPackage(
   let localPath: string | undefined
   try {
     const input = await resolveDomainPackageInput(options)
-    const spec = await readSpec(input.source, input.inline)
+    const profile = options.profile ?? '2.0'
+    const spec = await readSpec(input.source, input.inline, profile)
     const name = `dp-${spec.id}`
     const specSha256 = createHash('sha256').update(spec.text).digest('hex')
     const target = giteeTarget(input.target, name)
@@ -110,6 +113,7 @@ export async function provisionDomainPackage(
       existsSync(localPath) &&
       (!state ||
         state.specSha256 !== specSha256 ||
+        (state.profile ?? '2.0') !== profile ||
         (state.destination !== destination && !firstDelivery))
     ) {
       throw new Error('Target directory already exists and does not belong to this creation')
@@ -117,6 +121,7 @@ export async function provisionDomainPackage(
     const result = {
       schemaVersion: 1,
       ok: true as const,
+      profile,
       packageId: spec.id,
       localPath,
       specSha256,
@@ -159,7 +164,7 @@ export async function provisionDomainPackage(
       if (output.stderr) process.stderr.write(output.stderr)
       throw new Error(`${bin} ${args.join(' ')} failed: ${output.error?.message ?? output.status}`)
     }
-    const creation = state ?? { specSha256, destination, operationId: randomUUID() }
+    const creation = state ?? { profile, specSha256, destination, operationId: randomUUID() }
     function save() {
       const temporary = `${stateFile}.${process.pid}`
       writeFileSync(temporary, JSON.stringify(creation) + '\n', { mode: 0o600 })
@@ -181,7 +186,7 @@ export async function provisionDomainPackage(
       writeFileSync(specPath, spec.text, { flag: 'wx' })
       const generated = createDomainPackage({
         targetDir: cwd,
-        input: { spec: specPath },
+        input: { spec: specPath, profile },
         quiet: true,
         env: cliEntry ? { ...env, AGENTDOCK_RUNNING_CLI: resolve(cliEntry) } : env,
       })
