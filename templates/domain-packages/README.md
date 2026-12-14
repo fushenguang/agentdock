@@ -143,3 +143,28 @@ and dispose the registration when the route or parameters change. Calls from UI 
 use `human`. Keep `authorized` private to the transport. Subscribe only after negotiation,
 release the subscription when the transport closes, and mount conditional controls only
 while available. Never send a service implementation to the browser.
+
+### Binding more than one callback
+
+Use a named import of your application's `bindInteraction` adapter for handlers
+with distinct roles, including keyboard shortcuts and menu options.
+
+```tsx
+import { bindInteraction } from './page-actions'
+
+const options = [{ onClick: bindInteraction('draft.restore', restoreDraft) }]
+const panel = (
+  <Dialog
+    onClick={bindInteraction('draft.backdrop', keepEditing)}
+    onOpenChange={bindInteraction('draft.close', changeVisibility)}
+  />
+)
+```
+
+Use literal IDs and supply the real callback at the same site. The adapter
+connects the callback to its local implementation or shared operation. It
+cannot grant permission. Resolve each ID against the route and its declarations
+before building. The compiler rejects computed IDs, missing callbacks and
+conflicts with a static element ID. Static `data-agent-id` remains useful on
+a native submit button paired with a bound form. Verify rejection by removing
+one binding and inspecting the reported route, file, line and column.
