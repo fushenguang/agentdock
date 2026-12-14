@@ -1,7 +1,7 @@
 # domain-packages-template-v2 Specification
 
 ## Purpose
-TBD - created by archiving change domain-packages-template-2-0. Update Purpose after archive.
+Define how the workspace generator produces a versioned package, validates route interactions, and keeps local preview independent of host-specific adapters.
 
 ## Requirements
 
@@ -52,3 +52,17 @@ profile after that build creates the ignored `web/` staging directory.
   checks the package with profile 2.0
 - **THEN** the contract, budgets, system templates, skills index, and standards lock pass
 - **AND** generated `web/` output remains ignored by source Git.
+
+### Requirement: Compile route interactions
+
+The workspace template SHALL resolve source bindings to validated commands and register only permitted handlers for the mounted route.
+
+#### Scenario: The active route changes
+
+- **WHEN** a different document becomes active
+- **THEN** the previous document cannot supply an active command
+
+#### Scenario: No platform adapter was configured
+
+- **WHEN** the generator builds a local preview
+- **THEN** the output declares preview mode and refuses hosted execution
