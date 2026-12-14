@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import './test-interaction-sites.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {

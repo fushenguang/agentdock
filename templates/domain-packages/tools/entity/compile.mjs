@@ -19,19 +19,37 @@ function importsBinder(ts, source) {
   })
 }
 
-function callbackId(ts, expression, site, imported) {
+function callbackSite(ts, expression, site, imported) {
   if (!expression || !ts.isCallExpression(expression) ||
       !ts.isIdentifier(expression.expression) || expression.expression.text !== 'bindInteraction') return
-  const [id, handler] = expression.arguments
+  const [id, raw] = expression.arguments
   if (!imported || expression.arguments.length !== 2 || !ts.isStringLiteral(id) || !id.text.trim()) {
     fail('unbound_interaction', site, 'bindInteraction')
   }
+  let handler = raw
+  while (ts.isParenthesizedExpression(handler) || ts.isAsExpression(handler) ||
+      ts.isNonNullExpression(handler) || ts.isSatisfiesExpression(handler)) handler = handler.expression
   const inline = ts.isArrowFunction(handler) || ts.isFunctionExpression(handler)
   const empty = inline && (ts.isBlock(handler.body) ? !handler.body.statements.length :
     ts.isIdentifier(handler.body) && handler.body.text === 'undefined')
-  if (empty || (!inline && !ts.isPropertyAccessExpression(handler) &&
+  const indexed = ts.isElementAccessExpression(handler) && ts.isStringLiteral(handler.argumentExpression)
+  if (empty || (!inline && !indexed && !ts.isPropertyAccessExpression(handler) &&
       (!ts.isIdentifier(handler) || handler.text === 'undefined'))) fail('missing_handler', site, id.text)
-  return id.text
+  // Only a named reference can be shared across attributes. Distinct
+  // inline closures need separate bindings even when their text is identical.
+  return { id: id.text, reference: inline ? handler : handler.getText() }
+}
+
+function menuOption(ts, property) {
+  const owner = property.parent
+  if (!ts.isObjectLiteralExpression(owner)) return false
+  if (owner.properties.some(p => p.name?.text === 'label')) return true
+  for (let p = owner.parent; p; p = p.parent) {
+    if (ts.isJsxAttribute(p) || ts.isPropertyAssignment(p) || ts.isVariableDeclaration(p)) {
+      return /^(items|options|menuItems)$/.test(p.name?.text)
+    }
+  }
+  return false
 }
 
 // Walk all syntax, including lazy modules and conditional branches. When a
@@ -70,9 +88,15 @@ export function interactionSites(ts, files) {
       if (ids.size > 1) fail('binding_conflict', site, tag)
       const [elementId] = ids
       const groups = new Map()
+      const references = new Map()
       for (const event of events) {
         const callback = attributes.get(event)
-        const id = callbackId(ts, callback, site, imported)
+        const bound = callbackSite(ts, callback, site, imported)
+        const id = bound?.id
+        if (id && references.has(id) && references.get(id) !== bound.reference) {
+          fail('binding_conflict', location(callback), id)
+        }
+        if (id) references.set(id, bound.reference)
         if (id && elementId && id !== elementId) fail('binding_conflict', site, tag)
         const agentId = id ?? elementId
         if (!agentId) fail('unbound_interaction', site, tag)
@@ -87,7 +111,8 @@ export function interactionSites(ts, files) {
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) jsx(node)
       if (ts.isPropertyAssignment(node) && eventName.test(node.name.text)) {
         const site = location(node)
-        const agentId = callbackId(ts, node.initializer, site, imported)
+        const agentId = callbackSite(ts, node.initializer, site, imported)?.id
+        if (!agentId && !menuOption(ts, node)) return ts.forEachChild(node, visit)
         if (!agentId) fail('unbound_interaction', site, node.name.text)
         sites.push({ ...site, agentId, events: [node.name.text], bound: true, confirm: false })
       }

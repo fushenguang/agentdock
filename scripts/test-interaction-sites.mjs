@@ -43,3 +43,14 @@ test('keyboard and native form annotations fail at their own source if removed',
     assert.throws(() => collect(source), { code: 'unbound_interaction', routeId: 'demo', file: 'demo.tsx', line: 2 })
   }
 })
+
+test('only option handlers enter the menu graph and duplicate callbacks require the same reference', () => {
+  assert.deepEqual(collect('const registry = { onChange: delayed }', ''), [])
+  assert.throws(() => collect('<Item onClick={bindInteraction("a", one)} onKeyDown={bindInteraction("a", two)} />'),
+    { code: 'binding_conflict' })
+  assert.deepEqual(collect('<Item onClick={bindInteraction("a", one)} onKeyDown={bindInteraction("a", (one as Handler)!)} />')
+    .map(s => s.events), [['onClick', 'onKeyDown']])
+  assert.equal(collect('<Item onClick={bindInteraction("a", handlers["a"])} />')[0].agentId, 'a')
+  assert.throws(() => collect('<Item onClick={bindInteraction("a", (undefined as Handler)!)} />'),
+    { code: 'missing_handler' })
+})
