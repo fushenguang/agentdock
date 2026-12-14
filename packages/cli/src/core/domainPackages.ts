@@ -7,6 +7,7 @@ export interface DomainPackageOnboardingInput {
   intent?: string | undefined
   displayName?: string | undefined
   owner?: string | undefined
+  profile?: string | undefined
   spec?: string | undefined
 }
 
@@ -56,6 +57,7 @@ export function createDomainPackage(options: {
     generator,
     '--repo-root',
     options.targetDir,
+    ...(options.input.profile !== undefined ? ['--profile', options.input.profile] : []),
     ...(options.quiet ? ['--quiet'] : []),
     ...(options.input.spec
       ? ['--spec', options.input.spec]

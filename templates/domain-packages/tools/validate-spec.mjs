@@ -1,12 +1,14 @@
+import { contractProfile } from './contract-profile.mjs'
 import { readFileSync } from 'node:fs'
 
 const fields = JSON.parse(
   readFileSync(new URL('../schemas/package-spec.schema.json', import.meta.url), 'utf8'),
 ).properties
 
-export function validateSpec(spec) {
+export function validateSpec(spec, profile) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec))
     throw new Error('Expected a spec object')
+  contractProfile(profile, spec.hasWeb)
   const errors = []
   for (const name of Object.keys(spec)) {
     if (!Object.hasOwn(fields, name)) errors.push(`Unknown spec field: ${name}`)

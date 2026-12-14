@@ -7,6 +7,7 @@ export const createDomainPackageCommand = defineCommand({
     description: 'Create and verify a standalone domain package, optionally delivering it to Gitee',
   },
   args: {
+    profile: { type: 'string', description: 'Contract profile (2.0 by default, 3.0 opt-in)' },
     spec: { type: 'string', description: 'Path or HTTPS URL to package-spec.json' },
     brief: { type: 'string', description: 'Product brief (20–500 characters)' },
     id: { type: 'string', description: 'Product ID, e.g. novelist (repository: dp-novelist)' },
