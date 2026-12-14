@@ -1,5 +1,11 @@
 # @cogito.ai/cli
 
+## 0.37.0
+
+### Minor Changes
+
+- 2d366e6: Compile route interactions in the domain package template and default to local preview. Set DOMAIN_PACKAGE_ADAPTER to a trusted module when generating and building a platform package.
+
 ## 0.36.0
 
 ### Minor Changes
