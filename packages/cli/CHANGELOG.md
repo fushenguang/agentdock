@@ -1,5 +1,12 @@
 # @cogito.ai/cli
 
+## 0.37.1
+
+### Patch Changes
+
+- f576d17: Allow an explicit 3.0 contract profile when creating a domain package. Keep 2.0 as the default and verify the selected profile when resuming creation.
+- 562f854: Check imported callback bindings, menu handlers and drawer events in the domain package entity compiler.
+
 ## 0.37.0
 
 ### Minor Changes
