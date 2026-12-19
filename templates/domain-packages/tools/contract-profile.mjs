@@ -1,7 +1,7 @@
 // The template ships a public snapshot so that new projects can be created offline.
 export const defaultProfile = '2.0'
 export const candidateProfile = '3.0'
-export const candidateVersion = '3.0.0-rc.2'
+export const candidateVersion = '3.0.0-rc.3'
 export const productionRange = '>=2.0.0 <3.0.0'
 export const candidateRange = `>=${candidateVersion} <4.0.0`
 const releases = [
@@ -13,7 +13,7 @@ const releases = [
 ]
 const candidate = {
   version: candidateVersion,
-  digest: 'sha256:8f131b832388fe511e820b64e41b182da79ad2bf1c7421ed8ec52ccc727951b8',
+  digest: 'sha256:18d319e6aaa433b67742f3e7bfe480a32797a440689acd4794fd92aa5783b33c',
 }
 
 export function contractProfile(profile = defaultProfile, hasWeb = true) {

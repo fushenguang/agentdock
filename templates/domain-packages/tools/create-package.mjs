@@ -25,9 +25,9 @@ const packageStandards = (range) => ({
     specLock(range),
     {
       id: 'ai-first-domain-package',
-      version: '1.0.0-rc.3',
+      version: '1.0.0-rc.4',
       commit: null,
-      digest: 'sha256:e0352f95a27659f0da54d1c6e6768138b3c729c9e5e28ff7cfac92dcf23b0ac3',
+      digest: 'sha256:5b0d51e1e3f44e78cea8b56ae1b817f081b3028b7653c31e92679c2efde328f1',
     },
     {
       id: 'ai-generated-media',
@@ -49,9 +49,9 @@ const packageStandards = (range) => ({
     },
     {
       id: 'package-callable-capabilities',
-      version: '1.0.0-rc.7',
+      version: '1.0.0-rc.8',
       commit: null,
-      digest: 'sha256:3bd10c309b6ce7144dd9b061aa5f4b26d6cdc9d6cd42c856902178d8ed5cce44',
+      digest: 'sha256:4749657d77fe9a60e1d3debe7740c930f7418a35dea78eef31aaa1b060740960',
     },
     {
       id: 'package-layout',

@@ -490,38 +490,41 @@ const parityRoots = {
 }
 const parityEnabled = Boolean(parityRoots.thefoolai && parityRoots.domainPackages)
 
-test(
-  'pinned standards lock equals the lock computed from the real standards',
-  { skip: parityEnabled ? false : 'set THEFOOLAI_ROOT and DOMAIN_PACKAGES_ROOT to run' },
-  () => {
-    const root = workspace()
-    const fresh = mkdtempSync(join(tmpdir(), 'agentdock-standards-lock-'))
-    try {
-      const result = createPackage(root, packageSpec(), mockNpx(root))
-      assert.equal(result.status, 0, result.stderr)
-      const generated = join(root, 'apps', 'new-domain')
-      cpSync(join(generated, 'contract.json'), join(fresh, 'contract.json'))
-      const computed = spawnSync(
-        process.execPath,
-        [
-          join(parityRoots.domainPackages, 'scripts', 'standards-lock.mjs'),
-          fresh,
-          '--thefoolai-root',
-          parityRoots.thefoolai,
-        ],
-        { encoding: 'utf8' },
-      )
-      assert.equal(computed.status, 0, `${computed.stdout}${computed.stderr}`)
-      assert.deepEqual(
-        JSON.parse(readFileSync(join(root, 'apps', 'new-domain', 'standards-lock.json'), 'utf8')),
-        JSON.parse(readFileSync(join(fresh, 'standards-lock.json'), 'utf8')),
-      )
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-      rmSync(fresh, { recursive: true, force: true })
-    }
-  },
-)
+for (const profile of ['2.0', '3.0']) {
+  test(
+    `generated ${profile} lock matches the current standards`,
+    { skip: parityEnabled ? false : 'set THEFOOLAI_ROOT and DOMAIN_PACKAGES_ROOT to run' },
+    () => {
+      const root = workspace()
+      const fresh = mkdtempSync(join(tmpdir(), 'agentdock-standards-lock-'))
+      try {
+        const result = createPackage(root, packageSpec(), mockNpx(root), ['--profile', profile])
+        assert.equal(result.status, 0, result.stderr)
+        const generated = join(root, 'apps', 'new-domain')
+        cpSync(join(generated, 'contract.json'), join(fresh, 'contract.json'))
+        const computed = spawnSync(
+          process.execPath,
+          [
+            join(parityRoots.domainPackages, 'scripts', 'standards-lock.mjs'),
+            fresh,
+            ...(profile === '3.0' ? ['--candidate'] : []),
+            '--thefoolai-root',
+            parityRoots.thefoolai,
+          ],
+          { encoding: 'utf8' },
+        )
+        assert.equal(computed.status, 0, `${computed.stdout}${computed.stderr}`)
+        assert.deepEqual(
+          JSON.parse(readFileSync(join(root, 'apps', 'new-domain', 'standards-lock.json'), 'utf8')),
+          JSON.parse(readFileSync(join(fresh, 'standards-lock.json'), 'utf8')),
+        )
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+        rmSync(fresh, { recursive: true, force: true })
+      }
+    },
+  )
+}
 
 test('custom scaffold and packaged capability work independently of the starter stack', () => {
   const root = workspace()
@@ -597,12 +600,12 @@ test('explicit 3.0 contract omits retired fields and leaves Web metadata to comp
     assert.equal(result.status, 0, result.stderr)
     const pkg = join(root, 'apps', 'new-domain')
     const contract = JSON.parse(readFileSync(join(pkg, 'contract.json')))
-    assert.equal(contract.constraints.specVersion, '>=3.0.0-rc.2 <4.0.0')
+    assert.equal(contract.constraints.specVersion, '>=3.0.0-rc.3 <4.0.0')
     assert.equal(Object.hasOwn(contract, 'hasWeb'), false)
     assert.equal(Object.hasOwn(contract, 'collaborationMode'), false)
     assert.equal(existsSync(join(pkg, 'agent/web-surface.json')), false)
     const lock = JSON.parse(readFileSync(join(pkg, 'standards-lock.json')))
-    assert.equal(lock.standards[0].version, '3.0.0-rc.2')
+    assert.equal(lock.standards[0].version, '3.0.0-rc.3')
     const check = () =>
       spawnSync(process.execPath, [checker, '--repo-root', root], { encoding: 'utf8' })
     const valid = check()
