@@ -1,5 +1,11 @@
 # @cogito.ai/cli
 
+## 0.37.3
+
+### Patch Changes
+
+- f9841e4: Use the 3.0.0 release lock for explicit `--profile 3.0` packages and reject missing release records. The default profile remains 2.0.
+
 ## 0.37.2
 
 ### Patch Changes
