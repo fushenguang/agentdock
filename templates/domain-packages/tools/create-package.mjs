@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { candidateProfile, contractProfile, specLock } from './contract-profile.mjs'
+import { v3Profile, contractProfile, specLock } from './contract-profile.mjs'
 import { adapter } from './hosted-runtime/adapter.mjs'
 import { spawnSync } from 'node:child_process'
 import {
@@ -343,7 +343,7 @@ function packageFiles(spec, workspaceGuide, contract) {
           neverAsk: ['Information already present in the request or package state'],
         },
       },
-      ...(contract.profile === candidateProfile
+      ...(contract.profile === v3Profile
         ? {}
         : { hasWeb: spec.hasWeb, collaborationMode: 'conversation-led' }),
     },
@@ -717,7 +717,7 @@ function packageFiles(spec, workspaceGuide, contract) {
     'wiki/README.md':
       '# Knowledge vault seed\n\nThis directory is a seed bundle, not the runtime wiki or business truth store.\n',
   }
-  if (contract.profile === candidateProfile) delete files['agent/web-surface.json']
+  if (contract.profile === v3Profile) delete files['agent/web-surface.json']
   if (!spec.hasWeb) {
     delete files['agent/web-surface.json']
     delete files[`capabilities/${capabilitySlug}.json`]

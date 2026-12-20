@@ -24,6 +24,8 @@ agentdock create-domain-package --brief 'Help people dictate memories, edit and 
 agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
 ```
 
+The default profile is 2.0. Add `--profile 3.0` to any input mode for the stable `>=3.0.0 <4.0.0` contract and release lock. Profile 3.0 requires a Web workspace. Compile the page and action bindings before testing installation.
+
 For example, enter `novelist` as the package ID (the wizard also recognizes `dp-novelist`), a display name such as “Novels and Memoirs”, and a maintainer such as `official`. If your Gitee enterprise path is `waitcate`, enter `waitcate` or `enterprise:waitcate`. The destination is `waitcate/dp-novelist`. A repository path prompts you to correct that field while retaining your earlier answers.
 
 The terminal wizard, text brief and JSON spec use the same validation and delivery path. Use `--dry-run` to inspect the destination and checks. In brief mode the original text is retained. Omitted package IDs derive from the brief, names from its opening and the owner defaults to `@product-team`. A spec can include string arrays `referenceProjects` and `referenceMaterials` for comparison projects and article or paper titles, links or DOIs.

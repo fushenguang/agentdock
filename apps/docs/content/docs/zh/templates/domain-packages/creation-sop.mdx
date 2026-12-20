@@ -31,7 +31,7 @@ agentdock create-domain-package --brief '帮想写自传的人口述往事、整
 agentdock create-domain-package --spec ./package-spec.json --provider gitee --namespace enterprise:my-team --json
 ```
 
-默认创建 2.0 包。使用 3.0 候选契约时，在上面任一命令末尾添加 `--profile 3.0`。先加 `--dry-run --json` 核对 `profile`，重试同一目录时保留所选版本。候选包必须有 Web，生成器为它选择对应的标准锁。完成页面和动作绑定后再编译生成 Web 描述，创建源码本身不能证明包可安装。
+默认创建 2.0 包。使用 3.0 正式契约时，在上面任一命令末尾添加 `--profile 3.0`。先加 `--dry-run --json` 核对 `profile`，重试同一目录时保留所选版本。3.0 包必须有 Web，生成器写入 `>=3.0.0 <4.0.0` 和正式发布锁。完成页面和动作绑定后再编译生成 Web 描述，创建源码本身不能证明包可安装。
 
 交互示例：包 ID 填 `novelist`（输入 `dp-novelist` 也会识别前缀），显示名称可填「小说与自传」，维护者可填 `official`。如果目标 Gitee 企业的路径是 `waitcate`，企业路径填 `waitcate` 或 `enterprise:waitcate`，向导会显示目标仓库 `waitcate/dp-novelist`。输入已有仓库路径时，可以当场改正，前面的回答会保留。
 
