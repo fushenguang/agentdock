@@ -1,26 +1,26 @@
 // The template ships a public snapshot so that new projects can be created offline.
 export const defaultProfile = '2.0'
-export const candidateProfile = '3.0'
-export const candidateVersion = '3.0.0-rc.3'
+export const v3Profile = '3.0'
 export const productionRange = '>=2.0.0 <3.0.0'
-export const candidateRange = `>=${candidateVersion} <4.0.0`
+export const v3Range = '>=3.0.0 <4.0.0'
 const releases = [
   {
     version: '2.0.0',
     current: true,
     digest: 'sha256:6c4136b7982c71b2aceb00abe0b9f949c8da59ae07a88d3b50b9a71f4a11019a',
   },
+  {
+    version: '3.0.0',
+    current: true,
+    digest: 'sha256:e72bc88576ed0409160c689877bf060950ae6a9a4b0ae08c9cadd7208d3e3e0e',
+  },
 ]
-const candidate = {
-  version: candidateVersion,
-  digest: 'sha256:18d319e6aaa433b67742f3e7bfe480a32797a440689acd4794fd92aa5783b33c',
-}
 
 export function contractProfile(profile = defaultProfile, hasWeb = true) {
   if (profile === defaultProfile) return { profile, range: productionRange }
-  if (profile !== candidateProfile) throw new Error('--profile must be 2.0 or 3.0')
+  if (profile !== v3Profile) throw new Error('--profile must be 2.0 or 3.0')
   if (!hasWeb) throw new Error('Profile 3.0 requires a Web workspace')
-  return { profile, range: candidateRange }
+  return { profile, range: v3Range }
 }
 
 function stableVersion(version) {
@@ -36,13 +36,12 @@ function compare(left, right) {
 
 // All generated ranges start at the first version of a single major.
 export function specLock(range, records = releases) {
-  if (range !== productionRange && range !== candidateRange)
-    throw new Error('Unsupported contract range')
+  if (range !== productionRange && range !== v3Range) throw new Error('Unsupported contract range')
   const major = range === productionRange ? 2 : 3
   const matches = records
     .filter((entry) => entry.current && stableVersion(entry.version)[0] === major)
     .sort((left, right) => compare(right.version, left.version))
-  const selected = matches[0] ?? (range === candidateRange ? candidate : undefined)
+  const selected = matches[0]
   if (
     !selected ||
     matches[1]?.version === selected.version ||

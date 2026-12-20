@@ -507,7 +507,6 @@ for (const profile of ['2.0', '3.0']) {
           [
             join(parityRoots.domainPackages, 'scripts', 'standards-lock.mjs'),
             fresh,
-            ...(profile === '3.0' ? ['--candidate'] : []),
             '--thefoolai-root',
             parityRoots.thefoolai,
           ],
@@ -600,12 +599,12 @@ test('explicit 3.0 contract omits retired fields and leaves Web metadata to comp
     assert.equal(result.status, 0, result.stderr)
     const pkg = join(root, 'apps', 'new-domain')
     const contract = JSON.parse(readFileSync(join(pkg, 'contract.json')))
-    assert.equal(contract.constraints.specVersion, '>=3.0.0-rc.3 <4.0.0')
+    assert.equal(contract.constraints.specVersion, '>=3.0.0 <4.0.0')
     assert.equal(Object.hasOwn(contract, 'hasWeb'), false)
     assert.equal(Object.hasOwn(contract, 'collaborationMode'), false)
     assert.equal(existsSync(join(pkg, 'agent/web-surface.json')), false)
     const lock = JSON.parse(readFileSync(join(pkg, 'standards-lock.json')))
-    assert.equal(lock.standards[0].version, '3.0.0-rc.3')
+    assert.equal(lock.standards[0].version, '3.0.0')
     const check = () =>
       spawnSync(process.execPath, [checker, '--repo-root', root], { encoding: 'utf8' })
     const valid = check()
@@ -621,7 +620,7 @@ test('explicit 3.0 contract omits retired fields and leaves Web metadata to comp
   }
 })
 
-test('candidate generation rejects a missing Web workspace or unknown profile before creation', () => {
+test('3.0 generation rejects a missing Web workspace or unknown profile before creation', () => {
   const root = workspace()
   try {
     for (const [profile, spec, expected] of [
@@ -639,7 +638,7 @@ test('candidate generation rejects a missing Web workspace or unknown profile be
 })
 
 test('release locks follow the latest current release of each declared major', async () => {
-  const { specLock, productionRange, candidateRange } =
+  const { specLock, productionRange, v3Range } =
     await import('../templates/domain-packages/tools/contract-profile.mjs')
   const records = ['2.0.9', '2.0.10', '3.0.0', '3.2.0'].map((version, i) => ({
     version,
@@ -647,7 +646,8 @@ test('release locks follow the latest current release of each declared major', a
     digest: 'sha256:' + String(i).repeat(64),
   }))
   assert.equal(specLock(productionRange, records).version, '2.0.10')
-  assert.equal(specLock(candidateRange, records).version, '3.0.0')
+  assert.equal(specLock(v3Range, records).version, '3.0.0')
   assert.throws(() => specLock(productionRange, []), /Missing/)
-  assert.throws(() => specLock(candidateRange, [...records, records[2]]), /ambiguous/)
+  assert.throws(() => specLock(v3Range, records.slice(0, 2)), /Missing/)
+  assert.throws(() => specLock(v3Range, [...records, records[2]]), /ambiguous/)
 })
